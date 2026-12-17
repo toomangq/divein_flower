@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ko" data-season="summer">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIVE IN FLOWER STUDIO — 게시물 등록 · 관리</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .admin-main { padding: 102px 0 80px; display: none; }
+    .admin-main.unlocked { display: block; }
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 8, 20, 0.84);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+    .lock-screen.hidden { display: none; }
+    .lock-card {
+      width: min(420px, 100%);
+      background: rgba(10, 20, 44, 0.9);
+      border: 1px solid var(--border-glass);
+      border-radius: 26px;
+      padding: 34px 28px;
+      text-align: center;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), 0 0 42px var(--season-glow);
+    }
+    [data-season="winter"] .lock-card {
+      background: rgba(14, 16, 24, 0.94);
+    }
+    .lock-logo {
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+      background: #fff;
+      padding: 6px;
+      margin: 0 auto 16px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px var(--season-glow);
+    }
+    .lock-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .lock-error {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #fca5a5;
+      min-height: 1.2em;
+    }
+    .lock-hint {
+      margin-top: 14px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    @keyframes shakeCard {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    .lock-card.shake { animation: shakeCard 0.32s ease; }
+    .admin-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      background: rgba(8, 22, 54, 0.8);
+      border: 1px solid var(--border-glass);
+      color: var(--neon-primary);
+    }
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 26px;
+      align-items: start;
+    }
+    .panel-card {
+      background: rgba(8, 20, 49, 0.78);
+      border: 1px solid var(--border-glass);
+      border-radius: 24px;
+      padding: 26px;
+      backdrop-filter: blur(18px);
+    }
+    .panel-title {
+      margin: 0 0 18px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .drop-zone {
+      border: 2px dashed rgba(0, 240, 255, 0.4);
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+      background: rgba(4, 12, 32, 0.6);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--neon-primary);
+      background: rgba(0, 240, 255, 0.08);
+    }
+    .drop-zone input { display: none; }
+    .preview-stage {
+      max-width: 320px;
+      margin: 0 auto;
+    }
+    .admin-table-wrap {
+      margin-top: 32px;
+    }
+    .admin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .admin-row {
+      display: grid;
+      grid-template-columns: 58px 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(4, 12, 32, 0.72);
+      border: 1px solid var(--border-glass);
+      transition: border-color 0.2s;
+    }
+    .admin-row:hover { border-color: var(--neon-primary); }
+    .admin-row.is-sold { opacity: 0.56; }
+    .admin-row.is-sold:hover { opacity: 0.85; }
+    .admin-row.is-sold img { filter: grayscale(0.75) brightness(0.72); }
+    .admin-row img {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #0d1c40;
+    }
+    .admin-row-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: #fff;
+    }
+    .admin-row-meta {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      margin-top: 3px;
+      font-family: var(--font-mono);
+    }
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mini-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-glass);
+      background: rgba(16, 36, 82, 0.7);
+      color: var(--text-main);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--neon-primary); color: var(--neon-primary); }
+    .mini-btn.danger:hover { border-color: #f87171; color: #fca5a5; }
+    .mini-btn.sold-on { background: rgba(239, 68, 68, 0.28); border-color: rgba(239, 68, 68, 0.6); color: #fecaca; }
+    .utility-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-glass);
+    }
+    @media (max-width: 980px) {
+      .admin-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .header-inner { gap: 8px; height: 58px; }
+      .brand-link { gap: 8px; min-width: 0; }
+      .brand-logo-badge { width: 34px; height: 34px; flex-shrink: 0; }
+      .brand-title { font-size: 0.84rem; letter-spacing: 0.06em; white-space: nowrap; }
+      .brand-sub { display: none; }
+      .header-actions { gap: 6px; flex-shrink: 0; }
+      .header-actions .mini-btn,
+      .header-actions .btn-ghost {
+        white-space: nowrap;
+        padding: 7px 10px !important;
+        font-size: 0.74rem !important;
+        border-radius: 10px;
+      }
+      .admin-main { padding: 78px 0 54px; }
+      .panel-card { padding: 18px 15px; border-radius: 18px; }
+      .admin-row {
+        grid-template-columns: 52px 1fr;
+        gap: 10px 12px;
+      }
+      .admin-row img { width: 52px; height: 52px; }
+      .row-actions {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .mini-btn { text-align: center; padding: 8px 6px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="cinema-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-aura" aria-hidden="true"></div>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="index.html" class="brand-link">
+          <span class="brand-logo-badge">
+            <img src="assets/logo-icon.png" alt="Dive In Flower 로고" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">DIVE IN STUDIO</span>
+            <span class="brand-sub">PLANT PUBLISHING CMS</span>
+          </span>
+        </a>
+
+        <div class="header-actions">
+          <button id="lock-now-btn" class="mini-btn" type="button" style="display:none; padding:9px 13px; white-space:nowrap;">🔒 잠금</button>
+          <a href="index.html" class="btn-ghost" style="padding:9px 15px; font-size:0.84rem; white-space:nowrap;">
+            <span class="hide-sm">← 메인 홈페이지</span>
+            <span class="show-sm">← 홈</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ADMIN PASSWORD LOCK SCREEN -->
+    <div id="admin-lock-screen" class="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+      <div id="lock-card" class="lock-card">
+        <div class="lock-logo">
+          <img src="assets/logo-icon.png" alt="Dive In Flower 로고" />
+        </div>
+        <span class="eyebrow" style="margin-bottom:4px;">ADMIN AUTHENTICATION</span>
+        <h1 id="lock-title" style="margin:0 0 8px; font-size:1.35rem; color:#fff;">관리자 스튜디오 잠금</h1>
+        <p style="margin:0 0 22px; font-size:0.86rem; color:var(--text-soft);">
+          식물 게시물 등록·수정은 관리자 비밀번호 입력 후 이용하실 수 있습니다.
+        </p>
+
+        <form id="lock-form" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="field" style="text-align:left;">
+            <label for="lock-password">관리자 비밀번호</label>
+            <input id="lock-password" type="password" autocomplete="current-password" required placeholder="비밀번호를 입력하세요" />
+          </div>
+          <button type="submit" class="btn-primary" style="justify-content:center; width:100%;">
+            🔓 스튜디오 잠금 해제
+          </button>
+        </form>
+
+        <div id="lock-error" class="lock-error" role="alert"></div>
+        <div id="lock-hint" class="lock-hint"></div>
+        <div style="margin-top:16px;">
+          <a href="index.html" style="font-size:0.8rem; color:var(--text-soft); text-decoration:none;">← 메인 홈페이지로 돌아가기</a>
+        </div>
+      </div>
+    </div>
+
+    <main id="admin-main" class="admin-main">
+      <div class="container">
+        <div class="admin-top-bar">
+          <div>
+            <span class="eyebrow">DIVE IN FLOWER · ADMIN PUBLISHING STUDIO</span>
+            <h1 class="section-title">식물 게시물 등록 &amp; 관리</h1>
+          </div>
+          <div id="sync-status" class="sync-pill">
+            <span class="rec-dot"></span>
+            <span id="sync-text">저장소 연결 확인 중...</span>
+          </div>
+        </div>
+
+        <div class="admin-layout">
+          <!-- LEFT: Create / Edit Plant Form -->
+          <section class="panel-card">
+            <h2 class="panel-title">
+              <span id="form-mode-title">✦ 새 식물 게시물 올리기</span>
+              <button id="cancel-edit-btn" class="mini-btn" type="button" style="display:none;">수정 취소</button>
+            </h2>
+
+            <form id="plant-form" class="form-grid">
+              <input id="edit-id" type="hidden" />
+
+              <div class="field full">
+                <label>식물 사진 업로드 (드래그 앤 드롭 또는 클릭)</label>
+                <label id="drop-zone" class="drop-zone">
+                  <input id="photo-file" type="file" accept="image/*" />
+                  <div style="font-size:0.9rem; font-weight:700; color:#fff;">📷 사진 파일 선택 또는 여기로 드래그</div>
+                  <div style="font-size:0.78rem; color:var(--text-soft); margin-top:4px;">자동 최적화되어 바로 미리보기 및 게시물에 반영됩니다.</div>
+                </label>
+              </div>
+
+              <div class="field full">
+                <label for="f-image">또는 이미지 URL 직접 입력 *</label>
+                <input id="f-image" type="url" required placeholder="https://... (파일 업로드 시 자동 입력됩니다)" />
+              </div>
+
+              <div class="field">
+                <label for="f-title">식물 이름 *</label>
+                <input id="f-title" type="text" required placeholder="예: 몬스테라 알보" />
+              </div>
+
+              <div class="field">
+                <label for="f-price">가격 (원) *</label>
+                <input id="f-price" type="number" min="0" step="1000" required placeholder="58000" />
+              </div>
+
+              <div class="field">
+                <label for="f-category">카테고리</label>
+                <select id="f-category" class="select-pill">
+                  <option value="소형">소형</option>
+                  <option value="중형" selected>중형</option>
+                  <option value="대형">대형</option>
+                  <option value="행잉/특이">행잉/특이</option>
+                  <option value="희귀식물">희귀식물</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-difficulty">관리 난이도</label>
+                <select id="f-difficulty" class="select-pill">
+                  <option value="하" selected>난이도 하 (입문자 추천)</option>
+                  <option value="중">난이도 중</option>
+                  <option value="상">난이도 상</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-height">높이 / 크기 안내</label>
+                <input id="f-height" type="text" placeholder="예: 높이 50cm (화분포함)" />
+              </div>
+
+              <div class="field">
+                <label for="f-season">추천 계절 테마</label>
+                <select id="f-season" class="select-pill">
+                  <option value="all">사계절</option>
+                  <option value="spring">🌸 봄 (Spring)</option>
+                  <option value="summer">🌊 여름 (Summer)</option>
+                  <option value="autumn">🍁 가을 (Autumn)</option>
+                  <option value="winter">❄️ 겨울 (Winter)</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label for="f-tags">추천 태그 (쉼표로 구분)</label>
+                <input id="f-tags" type="text" placeholder="반려식물, 개업화분, 집들이, 인테리어식물" />
+              </div>
+
+              <div class="field full" style="flex-direction:row; gap:14px; flex-wrap:wrap;">
+                <label class="toggle-chip">
+                  <input id="f-nontoxic" type="checkbox" />
+                  <span>😺 반려동물 안전 (Non-Toxic)</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="f-soldout" type="checkbox" />
+                  <span>판매완료 표시</span>
+                </label>
+              </div>
+
+              <div class="field full">
+                <label for="f-desc">식물 소개 설명 *</label>
+                <textarea id="f-desc" rows="4" required placeholder="식물의 매력, 키우는 팁, 어울리는 공간 등을 자유롭게 작성해 주세요."></textarea>
+              </div>
+
+              <div class="field full">
+                <button id="submit-plant-btn" type="submit" class="btn-primary" style="justify-content:center;">
+                  ✦ 게시물 등록하고 홈페이지에 바로 반영하기
+                </button>
+              </div>
+            </form>
+
+            <div id="admin-toast" class="form-toast" role="status"></div>
+          </section>
+
+          <!-- RIGHT: Live Card Preview & Season Default Control -->
+          <div style="display:flex; flex-direction:column; gap:24px;">
+            <section class="panel-card">
+              <h2 class="panel-title">실시간 카드 미리보기</h2>
+              <div class="preview-stage" id="live-preview"></div>
+            </section>
+
+            <section id="theme-settings" class="panel-card">
+              <h2 class="panel-title">🎨 계절 테마 관리 (방문자 화면 적용)</h2>
+              <p style="margin:-8px 0 14px; font-size:0.82rem; color:var(--text-soft);">
+                선택한 계절 테마가 메인 홈페이지의 모든 방문자에게 즉시 적용됩니다.
+              </p>
+              <div class="season-pills" id="admin-season-pills" role="group" aria-label="관리자 계절 테마 전환" style="width:100%; justify-content:center;">
+                <button class="season-btn" type="button" data-season-pref="auto">🤖 자동(월별)</button>
+                <button class="season-btn" type="button" data-season-pref="spring">🌸 SPRING 봄</button>
+                <button class="season-btn" type="button" data-season-pref="summer">🌊 SUMMER 여름</button>
+                <button class="season-btn" type="button" data-season-pref="autumn">🍁 AUTUMN 가을</button>
+                <button class="season-btn" type="button" data-season-pref="winter">❄️ WINTER 겨울</button>
+              </div>
+              <div id="theme-toast" class="form-toast" role="status"></div>
+
+              <div class="utility-bar">
+                <button id="export-json-btn" class="mini-btn" type="button">⬇ JSON 백업 다운로드</button>
+                <label class="mini-btn" style="display:inline-flex; align-items:center; cursor:pointer;">
+                  ⬆ JSON 불러오기
+                  <input id="import-json-input" type="file" accept="application/json" style="display:none;" />
+                </label>
+                <button id="reset-default-btn" class="mini-btn danger" type="button">↺ 기존 54개 원본 복원</button>
+              </div>
+            </section>
+
+            <section class="panel-card">
+              <h2 class="panel-title">🔒 관리자 비밀번호 변경</h2>
+              <form id="pw-change-form" style="display:flex; flex-direction:column; gap:10px;">
+                <div class="field">
+                  <label for="pw-current">현재 비밀번호</label>
+                  <input id="pw-current" type="password" required placeholder="현재 비밀번호" />
+                </div>
+                <div class="field">
+                  <label for="pw-new">새 비밀번호 (4자 이상)</label>
+                  <input id="pw-new" type="password" minlength="4" required placeholder="새 비밀번호" />
+                </div>
+                <div class="field">
+                  <label for="pw-confirm">새 비밀번호 확인</label>
+                  <input id="pw-confirm" type="password" minlength="4" required placeholder="새 비밀번호 다시 입력" />
+                </div>
+                <button type="submit" class="mini-btn" style="padding:10px 14px; font-size:0.84rem;">
+                  비밀번호 변경 저장
+                </button>
+              </form>
+              <div id="pw-toast" class="form-toast" role="status"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- EXISTING POSTS MANAGER -->
+        <section class="panel-card admin-table-wrap">
+          <div class="panel-title" style="flex-wrap:wrap;">
+            <span>등록된 전체 게시물 (<span id="admin-total-count">0</span>개)</span>
+            <div class="search-box" style="max-width:300px;">
+              <span class="search-icon">🔍</span>
+              <input id="admin-search" type="search" placeholder="등록된 식물 검색..." />
+            </div>
+          </div>
+
+          <div id="admin-list" class="admin-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="data/plants-data.js"></script>
+  <script src="js/cinema-engine.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

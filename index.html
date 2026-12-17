@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko" data-season="winter">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#06070b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DIVE IN FLOWER — Flower · Plant · Art Shop (부산 일광)</title>
+  <meta name="description" content="부산 기장군 일광읍 해빛6로 61-10, 1층 다이브인플라워. 계절에 따라 변화하는 블루 네온 감성 반려식물 & 아트 아틀리에." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Generative 60fps Underwater / Seasonal Neon Cinema Canvas -->
+  <canvas id="cinema-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-aura" aria-hidden="true"></div>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <!-- Fixed Frosted Glass Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#home" class="brand-link">
+          <span class="brand-logo-badge">
+            <img src="assets/logo-icon.png" alt="Dive In Flower 로고" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">DIVE IN FLOWER</span>
+            <span class="brand-sub">FLOWER · PLANT · ART SHOP</span>
+          </span>
+        </a>
+
+        <nav class="nav-links" aria-label="메인 메뉴">
+          <a href="#home" class="active">홈</a>
+          <a href="#plants">Plant</a>
+          <a href="#gallery">일광 매장</a>
+          <a href="#about">소개</a>
+          <a href="#contact">문의하기</a>
+        </nav>
+
+        <div class="header-actions">
+          <a href="admin.html" class="studio-btn">
+            <span class="hide-sm">✦ 게시물 등록 스튜디오</span>
+            <span class="show-sm">✦ 등록</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- HERO CINEMA SECTION -->
+    <section id="home" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-left">
+          <div class="cinema-hud">
+            <span class="rec-dot"></span>
+            <span>REC · 24FPS</span>
+            <span>|</span>
+            <span id="hud-season-label">겨울 · WINTER</span>
+            <span>|</span>
+            <span>35°15'N 129°14'E ILGWANG</span>
+          </div>
+
+          <h1 class="hero-title">
+            DIVE IN
+            <span class="neon-line">FLOWER &amp; PLANT</span>
+          </h1>
+
+          <p id="hero-season-tagline" class="hero-season-tagline">
+            부산 일광의 푸른 바다 빛결 속으로 잠기듯 — 계절에 따라 분위기가 달라지는 다이브인플라워의 반려식물 컬렉션.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#plants" class="btn-primary">플랜트 컬렉션 둘러보기 →</a>
+            <a href="#gallery" class="btn-ghost">일광 매장 분위기</a>
+            <a href="#contact" class="btn-ghost">예약 · 문의하기</a>
+          </div>
+        </div>
+
+        <!-- Right: Cinema Viewfinder Showreel + Floating Hand-Drawn Logo -->
+        <div class="stage-outer">
+          <div id="cinema-stage" class="cinema-stage">
+            <div id="reel-slides"></div>
+            <div class="reel-vignette"></div>
+            <span class="vf-corner vf-tl"></span>
+            <span class="vf-corner vf-tr"></span>
+            <span class="vf-corner vf-bl"></span>
+            <span class="vf-corner vf-br"></span>
+
+            <div class="reel-top-hud">
+              <span>DIVE IN REEL // ILGWANG</span>
+              <span id="cinema-timecode">00:00:00:00</span>
+            </div>
+
+            <div class="reel-bottom-hud">
+              <div>
+                <div id="reel-caption-tag" class="reel-caption-tag">SCENE 01 · SIGNATURE BLUE</div>
+                <div id="reel-caption-title" class="reel-caption-title">Dive In Flower — 일광 블루 아크릴 오브제</div>
+              </div>
+              <div class="reel-controls">
+                <button id="reel-pause-btn" class="reel-ctrl-btn" title="영상 모션 일시정지">❚❚</button>
+                <button id="reel-next-btn" class="reel-ctrl-btn" title="다음 장면">→</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-logo-float" title="Dive In Flower Original Illustration Logo">
+            <img src="assets/logo-clean.png" alt="다이브인플라워 일러스트 로고" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KINETIC NEON MARQUEE -->
+    <div class="marquee-band" aria-hidden="true">
+      <div class="marquee-track">
+        <span>DIVE IN FLOWER</span>
+        <span class="glow">✦</span>
+        <span id="marquee-season-text" class="glow">ARCTIC COBALT &amp; AURORA</span>
+        <span>·</span>
+        <span>BUSAN ILGWANG COAST</span>
+        <span class="glow">✦</span>
+        <span>FLOWER / PLANT / ART SHOP</span>
+        <span>·</span>
+        <span>CUSTOM LINE-DRAWING CARE CARD</span>
+        <span class="glow">✦</span>
+        <span>DIVE IN FLOWER</span>
+        <span class="glow">✦</span>
+        <span>BUSAN ILGWANG COAST</span>
+        <span>·</span>
+        <span>FLOWER / PLANT / ART SHOP</span>
+        <span class="glow">✦</span>
+        <span>CUSTOM LINE-DRAWING CARE CARD</span>
+      </div>
+    </div>
+
+    <!-- PLANT CATALOG SECTION (All 54 Existing Posts + New Admin Posts) -->
+    <section id="plants" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">BOTANICAL ARCHIVE · ALL EXISTING &amp; NEW POSTS</span>
+            <h2 class="section-title">Plant Collection</h2>
+            <p class="section-sub">
+              기존 다이브인플라워의 54개 반려식물 게시물을 그대로 담았습니다. 예약 고객님께는 식물의 모습을 직접 그린 단 하나뿐인 라인드로잉 관리가이드 카드를 무료로 드립니다.
+            </p>
+          </div>
+          <a href="admin.html" class="btn-ghost hide-sm">+ 새 식물 게시물 등록</a>
+        </div>
+
+        <!-- Mobile-only Filter Toggle Button -->
+        <div class="mobile-filter-bar">
+          <button id="mobile-filter-toggle" class="mobile-filter-toggle" type="button" aria-expanded="false" aria-controls="plant-filter-panel">
+            🔍 검색 · 필터 열기
+          </button>
+        </div>
+
+        <!-- Filter Panel -->
+        <div id="plant-filter-panel" class="filter-panel">
+          <div class="filter-top-row">
+            <div class="cat-tabs" role="tablist">
+              <button class="cat-tab active" data-cat="All">All 전체</button>
+              <button class="cat-tab" data-cat="SeasonPick">✦ 현재 계절 추천</button>
+              <button class="cat-tab" data-cat="소형">소형</button>
+              <button class="cat-tab" data-cat="중형">중형</button>
+              <button class="cat-tab" data-cat="대형">대형</button>
+              <button class="cat-tab" data-cat="행잉/특이">행잉 · 특이</button>
+              <button class="cat-tab" data-cat="희귀식물">희귀식물</button>
+              <button class="cat-tab" data-cat="Non-Toxic">😺 반려동물 안전</button>
+            </div>
+          </div>
+
+          <div class="filter-controls">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input id="plant-search" type="search" placeholder="식물 이름, 태그(개업, 집들이, 선인장...) 검색" />
+            </div>
+
+            <select id="filter-difficulty" class="select-pill" aria-label="난이도 필터">
+              <option value="all">난이도 전체</option>
+              <option value="하">난이도 하 (입문 추천)</option>
+              <option value="중">난이도 중</option>
+            </select>
+
+            <select id="filter-sort" class="select-pill" aria-label="정렬 기준">
+              <option value="default">기본 등록순</option>
+              <option value="newest">최신 등록순</option>
+              <option value="price-asc">가격 낮은순</option>
+              <option value="price-desc">가격 높은순</option>
+            </select>
+
+            <label class="toggle-chip">
+              <input id="filter-hide-sold" type="checkbox" />
+              <span>판매완료 숨기기</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="catalog-meta">
+          <span id="catalog-count">불러오는 중...</span>
+          <span>배송방법: 택배 2,500원 (선결제) / 일광 매장 픽업</span>
+        </div>
+
+        <div id="plant-grid" class="plant-grid"></div>
+
+        <div class="load-more-wrap">
+          <button id="load-more-btn" class="btn-primary" type="button">더보기</button>
+          <button id="show-all-btn" class="btn-ghost" type="button">전체 보기</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ILGWANG SHOP GALLERY (Inspired by blog.naver.com/prahang/223235874825) -->
+    <section id="gallery" class="section" style="padding-top: 30px;">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">ATELIER ATMOSPHERE · ILGWANG BUSAN</span>
+            <h2 class="section-title">Dive In Flower 공간 기록</h2>
+            <p class="section-sub">
+              코발트 블루 어닝과 반투명 블루 아크릴 오브제, 노출 콘크리트와 작은 아트워크가 어우러진 일광 바닷가 앞 공간의 풍경입니다.
+            </p>
+          </div>
+        </div>
+
+        <div id="shop-gallery-grid" class="shop-gallery-grid"></div>
+      </div>
+    </section>
+
+    <!-- ABOUT SECTION -->
+    <section id="about" class="section">
+      <div class="container">
+        <div class="about-panel">
+          <div class="about-art-frame">
+            <img src="assets/logo-clean.png" alt="다이브인플라워 오리지널 일러스트 로고" />
+            <div class="about-art-caption">ORIGINAL ARTWORK BY DIVE IN FLOWER</div>
+          </div>
+
+          <div class="about-copy">
+            <span class="eyebrow">ABOUT DIVE IN FLOWER</span>
+            <h2 class="section-title" style="margin-bottom:14px;">자연 속으로 깊이 잠기는 시간</h2>
+            <blockquote class="about-quote">
+              “자연에서 태어난 인간은 본능적으로 자연을 그리워한다”
+            </blockquote>
+            <p>
+              기장 일광 바다 근처의 작은 공간에서 계절의 결을 담은 꽃과 식물을 선보입니다.
+            </p>
+            <p>
+              선명한 계절 꽃과 오래 곁에 두고 싶은 반려식물, 여기에 공간의 여백을 채우는 작은 드로잉과 포스터를 더했습니다. 분주한 하루 끝에 가볍게 들러 나만의 취향을 고를 수 있는 아카이브 같은 샵을 지향합니다.
+            </p>
+
+            <div class="about-highlights">
+              <div class="highlight-box">
+                <div id="stat-total-plants" class="highlight-num">54+</div>
+                <div class="highlight-label">큐레이션 반려식물</div>
+              </div>
+              <div class="highlight-box">
+                <div class="highlight-num">4 SEASONS</div>
+                <div class="highlight-label">계절별 네온·식물 큐레이션</div>
+              </div>
+              <div class="highlight-box">
+                <div class="highlight-num">1:1 ART</div>
+                <div class="highlight-label">예약고객 라인드로잉 카드</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT & RESERVATION SECTION -->
+    <section id="contact" class="section" style="padding-top: 20px;">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">CONTACT &amp; RESERVATION</span>
+            <h2 class="section-title">무엇을 도와드릴까요?</h2>
+            <p class="section-sub">식물 예약, 개업·집들이 화분 상담, 배송 및 픽업 문의를 남겨주시면 신속히 회신드리겠습니다.</p>
+          </div>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-card">
+            <h3 style="margin:0; font-size:1.25rem; color:#fff;">DIVE IN FLOWER 일광</h3>
+            <p style="margin:8px 0 0; color:var(--text-soft); font-size:0.9rem;">
+              언제든 편하게 들러 꽃과 식물을 구경하실 수 있습니다.
+            </p>
+
+            <div class="info-list">
+              <div>
+                <div class="info-item-label">ADDRESS</div>
+                <div class="info-item-val">부산광역시 기장군 일광읍 해빛6로 61-10, 1층 다이브인플라워</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">61-10, Haebit 6-ro, Ilgwang-eup, Gijang-gun, Busan</div>
+              </div>
+              <div>
+                <div class="info-item-label">PHONE</div>
+                <div class="info-item-val"><a href="tel:01023686110">010-2368-6110</a></div>
+              </div>
+              <div>
+                <div class="info-item-label">INSTAGRAM</div>
+                <div class="info-item-val">
+                  <a href="https://www.instagram.com/divein_flower" target="_blank" rel="noopener noreferrer">@divein_flower ↗</a>
+                </div>
+              </div>
+              <div>
+                <div class="info-item-label">ADMIN STUDIO</div>
+                <div class="info-item-val">
+                  <a href="admin.html">게시물 등록 · 관리 스튜디오 열기 →</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <form id="contact-form" class="form-grid">
+              <div class="field">
+                <label for="contact-name">이름 *</label>
+                <input id="contact-name" type="text" required placeholder="성함을 입력해 주세요" />
+              </div>
+              <div class="field">
+                <label for="contact-email">연락처 또는 이메일 *</label>
+                <input id="contact-email" type="text" required placeholder="010-0000-0000 / email" />
+              </div>
+              <div class="field full">
+                <label for="contact-subject">제목 *</label>
+                <input id="contact-subject" type="text" required placeholder="예: [플랜트 문의] 아라우카리아 예약 문의" />
+              </div>
+              <div class="field full">
+                <label for="contact-message">문의 내용 *</label>
+                <textarea id="contact-message" rows="5" required placeholder="원하시는 식물, 픽업 희망일 또는 배송 주소를 남겨주세요."></textarea>
+              </div>
+              <div class="field full">
+                <button type="submit" class="btn-primary" style="justify-content:center;">문의하기 전송 ✦</button>
+              </div>
+            </form>
+            <div id="contact-toast" class="form-toast" role="status"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="brand-link">
+          <span class="brand-logo-badge">
+            <img src="assets/logo-icon.png" alt="Dive In Flower 로고" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">DIVE IN FLOWER</span>
+            <span class="brand-sub">BUSAN ILGWANG · FLOWER / PLANT / ART</span>
+          </span>
+        </div>
+
+        <div class="footer-meta">
+          부산광역시 기장군 일광읍 해빛6로 61-10, 1층 다이브인플라워 · T. 010-2368-6110<br />
+          Instagram <a href="https://www.instagram.com/divein_flower" target="_blank" rel="noopener noreferrer" style="color:var(--neon-primary);">@divein_flower</a> ·
+          <a href="admin.html" style="color:var(--text-muted); text-decoration:none; font-size:0.76rem;">관리자 스튜디오</a> ·
+          <a href="admin.html#theme-settings" style="color:var(--text-muted); text-decoration:none; font-size:0.76rem;" title="관리자 로그인 후 계절 테마 변경">🎨 테마 변경</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Mobile Floating Bottom Tab Bar -->
+    <nav class="mobile-bottom-nav" aria-label="모바일 하단 메뉴">
+      <a href="#home"><span class="m-ico">🏠</span><span>홈</span></a>
+      <a href="#plants"><span class="m-ico">🌿</span><span>Plant</span></a>
+      <a href="#gallery"><span class="m-ico">📷</span><span>매장</span></a>
+      <a href="#about"><span class="m-ico">✦</span><span>소개</span></a>
+      <a href="#contact"><span class="m-ico">💬</span><span>문의</span></a>
+    </nav>
+  </div>
+
+  <!-- PLANT DETAIL MODAL -->
+  <div id="plant-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <button id="modal-close-btn" class="modal-close" aria-label="닫기">✕</button>
+      <div class="modal-media">
+        <img id="modal-img" src="" alt="" referrerpolicy="no-referrer" />
+      </div>
+      <div class="modal-content">
+        <div id="modal-tags" class="badge-group"></div>
+        <h3 id="modal-title" class="modal-title"></h3>
+        <div id="modal-price" class="modal-price"></div>
+        <p id="modal-desc" class="modal-desc"></p>
+
+        <div class="modal-specs">
+          <div class="spec-chip"><span>CATEGORY</span><strong id="modal-spec-cat"></strong></div>
+          <div class="spec-chip"><span>DIFFICULTY</span><strong id="modal-spec-diff"></strong></div>
+          <div class="spec-chip"><span>SIZE / HEIGHT</span><strong id="modal-spec-height"></strong></div>
+          <div class="spec-chip"><span>PET SAFETY</span><strong id="modal-spec-pet"></strong></div>
+        </div>
+
+        <div class="care-card-promo">
+          <img src="assets/logo-icon.png" alt="라인드로잉 관리가이드 카드" />
+          <div>
+            <strong>예약 고객 무료 증정 · 라인드로잉 관리카드</strong><br />
+            <span style="color:var(--text-soft);">현재 식물의 모습을 직접 그린 단 하나뿐인 관리가이드 카드를 함께 드립니다.</span>
+          </div>
+        </div>
+
+        <button id="modal-reserve-btn" class="btn-primary" type="button" style="justify-content:center; margin-top:4px;">
+          이 식물 예약 · 문의하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/plants-data.js"></script>
+  <script src="js/cinema-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

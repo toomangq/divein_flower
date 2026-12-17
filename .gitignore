@@ -1,0 +1,6 @@
+# Admin credentials & local runtime files
+data/admin-auth.json
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

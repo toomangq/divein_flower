@@ -1,0 +1,529 @@
+// DIVE IN FLOWER — Admin Publishing Studio Controller
+
+(function () {
+  let plants = [];
+  let searchQuery = "";
+
+  const els = {
+    form: document.getElementById("plant-form"),
+    editId: document.getElementById("edit-id"),
+    modeTitle: document.getElementById("form-mode-title"),
+    cancelEdit: document.getElementById("cancel-edit-btn"),
+    submitBtn: document.getElementById("submit-plant-btn"),
+    dropZone: document.getElementById("drop-zone"),
+    photoFile: document.getElementById("photo-file"),
+    image: document.getElementById("f-image"),
+    title: document.getElementById("f-title"),
+    price: document.getElementById("f-price"),
+    category: document.getElementById("f-category"),
+    difficulty: document.getElementById("f-difficulty"),
+    height: document.getElementById("f-height"),
+    season: document.getElementById("f-season"),
+    tags: document.getElementById("f-tags"),
+    nonToxic: document.getElementById("f-nontoxic"),
+    soldOut: document.getElementById("f-soldout"),
+    desc: document.getElementById("f-desc"),
+    preview: document.getElementById("live-preview"),
+    list: document.getElementById("admin-list"),
+    totalCount: document.getElementById("admin-total-count"),
+    adminSearch: document.getElementById("admin-search"),
+    toast: document.getElementById("admin-toast"),
+    syncText: document.getElementById("sync-text"),
+    themeToast: document.getElementById("theme-toast")
+  };
+
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => els.toast.classList.remove("show"), 4200);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function resizeImageToDataUrl(file, maxDim = 1000) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const c = document.createElement("canvas");
+          c.width = width;
+          c.height = height;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(c.toDataURL("image/jpeg", 0.86));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    showToast("사진을 최적화하여 업로드하는 중...");
+    try {
+      const dataUrl = await resizeImageToDataUrl(file, 1000);
+      const uploadedUrl = await window.DiveInStore.uploadImage(dataUrl, file.name);
+      els.image.value = uploadedUrl;
+      renderPreview();
+      showToast("사진이 준비되었습니다!");
+    } catch (err) {
+      showToast("이미지 처리 중 오류가 발생했습니다.");
+    }
+  }
+
+  function renderPreview() {
+    const title = els.title.value.trim() || "새 반려식물 이름";
+    const hasPrice = els.price.value.trim() !== "";
+    const priceLabel = hasPrice ? window.DiveInStore.formatPrice(Number(els.price.value || 0)) : "₩58,000 (예시)";
+    const cat = els.category.value;
+    const diff = els.difficulty.value;
+    const height = els.height.value.trim();
+    const nonToxic = els.nonToxic.checked;
+    const soldOut = els.soldOut.checked;
+    const desc = els.desc.value.trim() || "식물의 특징과 관리 팁을 입력하면 여기에 실시간으로 미리보기가 표시됩니다.";
+    const imgUrl = els.image.value.trim();
+    const isPlaceholder = !imgUrl;
+    const img = imgUrl || "assets/logo-clean.png";
+
+    els.preview.innerHTML = `
+      <article class="plant-card ${soldOut ? "is-sold" : ""}" style="cursor:default;">
+        <div class="plant-thumb-wrap" style="${isPlaceholder ? "background:#ffffff; padding:14px;" : ""}">
+          <img src="${img}" alt="${escapeHtml(title)}" referrerpolicy="no-referrer" style="${isPlaceholder ? "object-fit:contain;" : ""}" />
+          <div class="plant-badges-top">
+            <div class="badge-group">
+              <span class="badge badge-cat">${escapeHtml(cat)}</span>
+              ${nonToxic ? '<span class="badge badge-pet">😺 Non-Toxic</span>' : ""}
+            </div>
+            ${soldOut ? '<span class="badge badge-sold">판매완료</span>' : ""}
+          </div>
+        </div>
+        <div class="plant-body">
+          <h3 class="plant-title">${escapeHtml(title)}</h3>
+          <p class="plant-desc-short">${escapeHtml(desc)}</p>
+          <div class="plant-footer">
+            <span class="plant-price">${priceLabel}</span>
+            <span class="plant-diff">난이도 ${escapeHtml(diff)}${height ? " · " + escapeHtml(height) : ""}</span>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderList() {
+    els.totalCount.textContent = plants.length;
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? plants.filter((p) =>
+          (p.title || "").toLowerCase().includes(q) ||
+          (p.category || "").toLowerCase().includes(q) ||
+          (p.tags || []).some((t) => t.toLowerCase().includes(q))
+        )
+      : plants;
+
+    els.list.innerHTML = filtered.map((p) => `
+      <div class="admin-row ${p.soldOut ? "is-sold" : ""}" data-id="${p.id}">
+        <img src="${p.image}" alt="${escapeHtml(p.title)}" referrerpolicy="no-referrer" />
+        <div>
+          <div class="admin-row-title">${escapeHtml(p.title)} ${p.soldOut ? '<span style="color:#f87171;">[판매완료]</span>' : ""}</div>
+          <div class="admin-row-meta">
+            ${window.DiveInStore.formatPrice(p.price)} · ${escapeHtml(p.category || "플랜트")} · 난이도 ${escapeHtml(p.difficulty || "하")}
+            ${p.nonToxic ? " · 😺Non-Toxic" : ""}
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="mini-btn ${p.soldOut ? "sold-on" : ""}" data-act="toggle-sold" data-id="${p.id}">
+            ${p.soldOut ? "판매중 전환" : "판매완료"}
+          </button>
+          <button class="mini-btn" data-act="edit" data-id="${p.id}">수정</button>
+          <button class="mini-btn danger" data-act="delete" data-id="${p.id}">삭제</button>
+        </div>
+      </div>
+    `).join("");
+
+    els.list.querySelectorAll("button[data-act]").forEach((btn) => {
+      btn.addEventListener("click", () => handleRowAction(btn.dataset.act, btn.dataset.id));
+    });
+  }
+
+  async function persistAll(message) {
+    const res = await window.DiveInStore.savePlants(plants);
+    els.syncText.textContent = res.synced === "server"
+      ? "로컬 서버(data/plants.json) 실시간 동기화 완료"
+      : "브라우저 저장소(LocalStorage) 동기화 완료";
+    renderList();
+    if (message) showToast(message);
+  }
+
+  async function handleRowAction(action, id) {
+    const idx = plants.findIndex((p) => String(p.id) === String(id));
+    if (idx === -1) return;
+
+    if (action === "toggle-sold") {
+      plants[idx].soldOut = !plants[idx].soldOut;
+      await persistAll(`'${plants[idx].title}' 상태가 변경되었습니다.`);
+    } else if (action === "edit") {
+      const p = plants[idx];
+      els.editId.value = p.id;
+      els.title.value = p.title || "";
+      els.price.value = p.price || 0;
+      els.category.value = p.category || "중형";
+      els.difficulty.value = p.difficulty || "하";
+      els.height.value = p.height || "";
+      els.season.value = p.season || "all";
+      els.tags.value = (p.tags || []).join(", ");
+      els.nonToxic.checked = !!p.nonToxic;
+      els.soldOut.checked = !!p.soldOut;
+      els.desc.value = p.description || "";
+      els.image.value = p.image || "";
+
+      els.modeTitle.textContent = `✎ 게시물 수정 중: ${p.title}`;
+      els.submitBtn.textContent = "✦ 수정 내용 저장하기";
+      els.cancelEdit.style.display = "inline-block";
+      renderPreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (action === "delete") {
+      if (!confirm(`'${plants[idx].title}' 게시물을 삭제하시겠습니까?`)) return;
+      const removed = plants.splice(idx, 1)[0];
+      await persistAll(`'${removed.title}' 게시물이 삭제되었습니다.`);
+    }
+  }
+
+  function resetForm() {
+    els.form.reset();
+    els.editId.value = "";
+    els.modeTitle.textContent = "✦ 새 식물 게시물 올리기";
+    els.submitBtn.textContent = "✦ 게시물 등록하고 홈페이지에 바로 반영하기";
+    els.cancelEdit.style.display = "none";
+    renderPreview();
+  }
+
+  const TOKEN_KEY = "diveinflower_admin_token_v1";
+  const LOCAL_PW_KEY = "diveinflower_admin_pwhash_v1";
+  const DEFAULT_PW = "divein1234";
+
+  async function sha256Hex(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function getLocalPwHash() {
+    const saved = localStorage.getItem(LOCAL_PW_KEY);
+    if (saved) return { hash: saved, isDefault: false };
+    return { hash: await sha256Hex("divein:" + DEFAULT_PW), isDefault: true };
+  }
+
+  async function verifyLogin(password) {
+    // 1. Try server-side auth first
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      if (res.status === 200) {
+        const json = await res.json();
+        if (json.ok && json.token) {
+          sessionStorage.setItem(TOKEN_KEY, json.token);
+          return { ok: true, mode: "server" };
+        }
+      } else if (res.status === 401) {
+        const json = await res.json().catch(() => ({}));
+        return { ok: false, error: json.error || "비밀번호가 올바르지 않습니다." };
+      }
+    } catch (_) {
+      // Static / offline fallback
+    }
+
+    // 2. Static fallback via Web Crypto SHA-256
+    const rec = await getLocalPwHash();
+    const attempt = await sha256Hex("divein:" + password);
+    if (attempt === rec.hash) {
+      sessionStorage.setItem(TOKEN_KEY, "local-session-" + Date.now());
+      return { ok: true, mode: "local" };
+    }
+    return { ok: false, error: "비밀번호가 올바르지 않습니다." };
+  }
+
+  async function checkExistingSession() {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    try {
+      const res = await fetch("/api/auth/status", {
+        headers: token ? { "X-Admin-Token": token } : {}
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return { authenticated: !!json.authenticated, isDefault: !!json.isDefault };
+      }
+    } catch (_) {}
+
+    const rec = await getLocalPwHash();
+    return { authenticated: !!token && token.startsWith("local-session-"), isDefault: rec.isDefault };
+  }
+
+  function unlockUI() {
+    document.getElementById("admin-lock-screen").classList.add("hidden");
+    document.getElementById("admin-main").classList.add("unlocked");
+    document.getElementById("lock-now-btn").style.display = "inline-block";
+    if (window.location.hash === "#theme-settings") {
+      const el = document.getElementById("theme-settings");
+      if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+    }
+  }
+
+  function lockUI() {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    if (token) {
+      fetch("/api/auth/logout", { method: "POST", headers: { "X-Admin-Token": token } }).catch(() => {});
+    }
+    sessionStorage.removeItem(TOKEN_KEY);
+    document.getElementById("admin-main").classList.remove("unlocked");
+    document.getElementById("admin-lock-screen").classList.remove("hidden");
+    document.getElementById("lock-now-btn").style.display = "none";
+    const pwInput = document.getElementById("lock-password");
+    if (pwInput) { pwInput.value = ""; pwInput.focus(); }
+  }
+
+  function applyAdminSeasonUI(prefVal) {
+    const activeSeason = prefVal === "auto" ? window.DiveInStore.getAutoSeason() : prefVal;
+    document.documentElement.setAttribute("data-season", activeSeason);
+    if (window.DiveInCinema) window.DiveInCinema.setSeason(activeSeason);
+    document.querySelectorAll("#admin-season-pills .season-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.seasonPref === prefVal);
+    });
+  }
+
+  async function init() {
+    const pref = await window.DiveInStore.loadSeasonPref();
+    applyAdminSeasonUI(pref);
+
+    // Check auth status before revealing studio
+    const status = await checkExistingSession();
+    const lockHint = document.getElementById("lock-hint");
+    if (status.isDefault && lockHint) {
+      lockHint.textContent = "초기 비밀번호: divein1234 (로그인 후 스튜디오에서 변경할 수 있습니다)";
+    }
+    if (status.authenticated) {
+      unlockUI();
+    } else {
+      const pwInput = document.getElementById("lock-password");
+      if (pwInput) setTimeout(() => pwInput.focus(), 80);
+    }
+
+    // Lock screen form submit
+    const lockForm = document.getElementById("lock-form");
+    const lockCard = document.getElementById("lock-card");
+    const lockErr = document.getElementById("lock-error");
+    lockForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      lockErr.textContent = "";
+      const pw = document.getElementById("lock-password").value;
+      const res = await verifyLogin(pw);
+      if (res.ok) {
+        unlockUI();
+        const loadedAfter = await window.DiveInStore.loadPlants();
+        plants = loadedAfter.plants;
+        renderList();
+      } else {
+        lockErr.textContent = res.error;
+        lockCard.classList.remove("shake");
+        void lockCard.offsetWidth;
+        lockCard.classList.add("shake");
+      }
+    });
+
+    document.getElementById("lock-now-btn").addEventListener("click", lockUI);
+
+    // Password change form
+    const pwForm = document.getElementById("pw-change-form");
+    const pwToast = document.getElementById("pw-toast");
+    pwForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cur = document.getElementById("pw-current").value;
+      const next = document.getElementById("pw-new").value;
+      const confirmPw = document.getElementById("pw-confirm").value;
+      if (next !== confirmPw) {
+        pwToast.textContent = "새 비밀번호와 확인 값이 일치하지 않습니다.";
+        pwToast.classList.add("show");
+        return;
+      }
+      const token = sessionStorage.getItem(TOKEN_KEY) || "";
+      let changed = false;
+      try {
+        const res = await fetch("/api/auth/change-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Admin-Token": token },
+          body: JSON.stringify({ currentPassword: cur, newPassword: next })
+        });
+        const json = await res.json();
+        if (res.ok && json.ok) {
+          changed = true;
+        } else {
+          pwToast.textContent = json.error || "비밀번호 변경에 실패했습니다.";
+          pwToast.classList.add("show");
+          return;
+        }
+      } catch (_) {
+        // Static fallback
+        const rec = await getLocalPwHash();
+        if ((await sha256Hex("divein:" + cur)) !== rec.hash) {
+          pwToast.textContent = "현재 비밀번호가 일치하지 않습니다.";
+          pwToast.classList.add("show");
+          return;
+        }
+        changed = true;
+      }
+      if (changed) {
+        localStorage.setItem(LOCAL_PW_KEY, await sha256Hex("divein:" + next));
+        if (lockHint) lockHint.textContent = "";
+        pwForm.reset();
+        pwToast.textContent = "관리자 비밀번호가 안전하게 변경되었습니다!";
+        pwToast.classList.add("show");
+        setTimeout(() => pwToast.classList.remove("show"), 4500);
+      }
+    });
+
+    const loaded = await window.DiveInStore.loadPlants();
+    plants = loaded.plants;
+    els.syncText.textContent = loaded.source === "server"
+      ? "로컬 서버(data/plants.json) 연결됨"
+      : "브라우저 저장소 모드 (정적 호스팅 호환)";
+
+    renderList();
+    renderPreview();
+
+    // Live preview bindings
+    ["input", "change"].forEach((evt) => {
+      els.form.addEventListener(evt, renderPreview);
+    });
+
+    // Dropzone & file input
+    els.photoFile.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+    });
+    els.dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      els.dropZone.classList.add("dragover");
+    });
+    els.dropZone.addEventListener("dragleave", () => els.dropZone.classList.remove("dragover"));
+    els.dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      els.dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+
+    // Submit create or edit
+    els.form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = els.editId.value || String(Date.now());
+      const entry = {
+        id,
+        createdAt: Date.now(),
+        title: els.title.value.trim(),
+        price: Number(els.price.value || 0),
+        category: els.category.value,
+        difficulty: els.difficulty.value,
+        height: els.height.value.trim(),
+        season: els.season.value,
+        tags: els.tags.value.split(",").map((s) => s.trim()).filter(Boolean),
+        nonToxic: els.nonToxic.checked,
+        soldOut: els.soldOut.checked,
+        description: els.desc.value.trim(),
+        image: els.image.value.trim()
+      };
+
+      const existingIdx = plants.findIndex((p) => String(p.id) === String(id));
+      if (existingIdx >= 0) {
+        plants[existingIdx] = { ...plants[existingIdx], ...entry };
+        await persistAll(`'${entry.title}' 게시물이 수정되었습니다!`);
+      } else {
+        plants.unshift(entry);
+        await persistAll(`'${entry.title}' 새 게시물이 최상단에 등록되었습니다!`);
+      }
+      resetForm();
+    });
+
+    els.cancelEdit.addEventListener("click", resetForm);
+
+    els.adminSearch.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderList();
+    });
+
+    // Admin-only 4-season theme toggle pills
+    document.querySelectorAll("#admin-season-pills .season-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const val = btn.dataset.seasonPref;
+        applyAdminSeasonUI(val);
+        const res = await window.DiveInStore.setSeasonPref(val);
+        const label = btn.textContent.trim();
+        if (els.themeToast) {
+          els.themeToast.textContent = res.synced === "server"
+            ? `'${label}' 테마가 서버에 저장되어 모든 방문자에게 적용되었습니다!`
+            : `'${label}' 테마가 저장되었습니다.`;
+          els.themeToast.classList.add("show");
+          clearTimeout(els.themeToast._t);
+          els.themeToast._t = setTimeout(() => els.themeToast.classList.remove("show"), 4000);
+        }
+      });
+    });
+
+    // Export JSON
+    document.getElementById("export-json-btn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(plants, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `dive-in-flower-plants-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Import JSON
+    document.getElementById("import-json-input").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed)) throw new Error("Invalid format");
+          plants = parsed;
+          await persistAll(`${plants.length}개의 식물 데이터를 불러왔습니다!`);
+        } catch (_) {
+          showToast("올바른 JSON 백업 파일이 아닙니다.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Reset to original 54
+    document.getElementById("reset-default-btn").addEventListener("click", async () => {
+      if (!confirm("기존 다이브인플라워 54개 원본 게시물로 초기화하시겠습니까?")) return;
+      plants = JSON.parse(JSON.stringify(window.DEFAULT_PLANTS));
+      await persistAll("원본 54개 게시물로 복원되었습니다.");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
