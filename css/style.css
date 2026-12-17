@@ -1894,14 +1894,14 @@ body {
   /* Floating Mobile Bottom Tab Bar */
   .mobile-bottom-nav {
     position: fixed;
-    left: 12px;
-    right: 12px;
+    left: 10px;
+    right: 10px;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     z-index: 60;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 4px;
-    padding: 7px 6px;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2px;
+    padding: 7px 5px;
     border-radius: 18px;
     background: rgba(8, 14, 30, 0.88);
     border: 1px solid var(--border-glass);
@@ -1924,8 +1924,9 @@ body {
     border-radius: 12px;
     text-decoration: none;
     color: var(--text-soft);
-    font-size: 0.66rem;
+    font-size: 0.64rem;
     font-weight: 600;
+    white-space: nowrap;
     transition: color 0.2s, background 0.2s;
   }
 
