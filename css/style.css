@@ -1200,11 +1200,54 @@ body {
   backdrop-filter: blur(16px);
 }
 
+.contact-card-single {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.contact-single-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border-glass);
+}
+
+.contact-quick-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .info-list {
   display: flex;
   flex-direction: column;
   gap: 18px;
   margin-top: 22px;
+}
+
+.info-list-horizontal {
+  margin-top: 0;
+  display: grid;
+  grid-template-columns: 1.5fr 0.75fr 0.75fr;
+  gap: 20px;
+}
+
+@media (max-width: 780px) {
+  .info-list-horizontal {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .contact-quick-btns {
+    width: 100%;
+  }
+  .contact-quick-btns a {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 .info-item-label {

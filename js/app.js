@@ -267,18 +267,10 @@
     tagsHost.innerHTML = (plant.tags || []).map((t) => `<span class="badge badge-cat">#${escapeHtml(t)}</span>`).join("");
 
     const reserveBtn = document.getElementById("modal-reserve-btn");
-    reserveBtn.disabled = !!plant.soldOut;
-    reserveBtn.textContent = plant.soldOut ? "판매완료 (재입고 문의하기)" : "이 식물 예약 · 문의하기";
+    reserveBtn.disabled = false;
+    reserveBtn.textContent = plant.soldOut ? "재입고 · 매장 문의 안내 보기" : "이 식물 예약 · 문의 안내 보기";
     reserveBtn.onclick = () => {
       closePlantModal();
-      const subj = document.getElementById("contact-subject");
-      const msg = document.getElementById("contact-message");
-      if (subj) subj.value = `[플랜트 문의] ${plant.title}`;
-      if (msg) {
-        msg.value = plant.soldOut
-          ? `${plant.title} (${window.DiveInStore.formatPrice(plant.price)}) 재입고 일정이 궁금합니다.`
-          : `${plant.title} (${window.DiveInStore.formatPrice(plant.price)}) 예약 및 픽업/배송 가능 여부를 문의드립니다.`;
-      }
       document.getElementById("contact").scrollIntoView({ behavior: "smooth" });
     };
 
