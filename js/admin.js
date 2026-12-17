@@ -169,8 +169,8 @@
   async function persistAll(message) {
     const res = await window.DiveInStore.savePlants(plants);
     els.syncText.textContent = res.synced === "server"
-      ? "로컬 서버(data/plants.json) 실시간 동기화 완료"
-      : "브라우저 저장소(LocalStorage) 동기화 완료";
+      ? "서버 DB 실시간 동기화 완료"
+      : "브라우저 임시 저장 (Vercel Storage 미연결)";
     renderList();
     if (message) showToast(message);
   }
@@ -406,8 +406,8 @@
     const loaded = await window.DiveInStore.loadPlants();
     plants = loaded.plants;
     els.syncText.textContent = loaded.source === "server"
-      ? "로컬 서버(data/plants.json) 연결됨"
-      : "브라우저 저장소 모드 (정적 호스팅 호환)";
+      ? "서버 DB 실시간 연결됨"
+      : "기본 카탈로그 / 브라우저 저장소 모드";
 
     renderList();
     renderPreview();

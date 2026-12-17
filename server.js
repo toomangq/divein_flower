@@ -1,13 +1,14 @@
 // DIVE IN FLOWER — Zero-Dependency Local Server + Plant CMS API + Admin Auth
 // Run: node server.js  (serves http://localhost:3000)
 
-const http = require("http");
-const fs = require("fs");
-const path = require("path");
-const crypto = require("crypto");
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
 const DATA_FILE = path.join(DATA_DIR, "plants.json");
 const SETTINGS_FILE = path.join(DATA_DIR, "settings.json");

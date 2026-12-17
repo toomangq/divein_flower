@@ -1,0 +1,5 @@
+server.js
+data/admin-auth.json
+data/plants.json
+data/settings.json
+node_modules
