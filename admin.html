@@ -24,6 +24,24 @@
       align-items: center;
       gap: 10px;
     }
+    .brand-logo-badge {
+      width: 34px;
+      height: 34px;
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 2px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .brand-logo-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
     .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
     .brand-title { font-weight: 800; font-size: 1rem; letter-spacing: -0.02em; color: var(--brand-blue); }
     .brand-sub { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.1em; color: var(--ink-muted); }
@@ -52,6 +70,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
+      overflow-y: auto;
       background: rgba(11, 13, 18, 0.72);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
@@ -521,7 +540,7 @@
                   ⬆ JSON 불러오기
                   <input id="import-json-input" type="file" accept="application/json" style="display:none;" />
                 </label>
-                <button id="reset-default-btn" class="mini-btn danger" type="button">↺ 기존 54개 원본 복원</button>
+                <button id="reset-default-btn" class="mini-btn danger" type="button">↺ 최신 63개 원본 복원</button>
               </div>
             </section>
 
