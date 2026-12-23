@@ -78,7 +78,7 @@
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute("content", target === "winter" ? "#0b0d12" : "#ffffff");
+      themeMeta.setAttribute("content", "#ffffff");
     }
 
     if (window.DiveInCinema) {

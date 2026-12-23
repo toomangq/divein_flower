@@ -52,23 +52,23 @@
   --bg-surface: #faf8f5;
 }
 
-/* Winter: Quiet dark snowy night gallery (per user preference) */
+/* Winter: Clean minimalist white gallery with crisp cool-ice tone */
 [data-season="winter"] {
-  --bg-page: #0b0d12;
-  --bg-surface: #12151d;
-  --bg-photo: #161922;
-  --bg-footer: #08090d;
-  --bg-header-scroll: rgba(11, 13, 18, 0.9);
+  --bg-page: #ffffff;
+  --bg-surface: #f7f8fa;
+  --bg-photo: #f1f2f5;
+  --bg-footer: #f4f4f4;
+  --bg-header-scroll: rgba(255, 255, 255, 0.94);
 
-  --brand-blue: #dce7ff;
-  --brand-blue-soft: rgba(220, 231, 255, 0.1);
-  --ink-primary: #f5f7fb;
-  --ink-body: #cfd6e3;
-  --ink-muted: #939db0;
-  --ink-subtle: #6e7788;
-  --border-hairline: #232836;
-  --border-soft: #1b1f2b;
-  --season-accent: #e6efff;
+  --brand-blue: #0033e1;
+  --brand-blue-soft: rgba(0, 51, 225, 0.08);
+  --ink-primary: #111111;
+  --ink-body: #333333;
+  --ink-muted: #666666;
+  --ink-subtle: #888888;
+  --border-hairline: #dddddd;
+  --border-soft: #ebebeb;
+  --season-accent: #0033e1;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -105,7 +105,7 @@ a { color: inherit; }
 }
 
 [data-season="winter"] #cinema-canvas {
-  opacity: 0.85;
+  opacity: 0.45;
 }
 
 .page-shell {
@@ -1200,7 +1200,7 @@ a { color: inherit; }
 }
 
 [data-season="winter"] .btn-solid-blue {
-  color: #0b0d12;
+  color: #ffffff;
 }
 
 .btn-solid-blue:hover { opacity: 0.86; }

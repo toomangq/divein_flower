@@ -35,13 +35,13 @@
     },
     winter: {
       nameKo: "겨울 · WINTER",
-      label: "MIDNIGHT SNOWFALL & SILVER MIST",
-      tagline: "고요한 겨울밤, 소리 없이 내리는 눈송이 속 — 공간을 따뜻하게 채워줄 연말·겨울 플랜트.",
-      beamColor: "rgba(230, 240, 255, 0.04)",
-      beamColor2: "rgba(180, 195, 220, 0.03)",
-      particleColors: ["#ffffff", "#eef4ff", "#dce7f7", "#b8c5da"],
+      label: "WINTER WHITE & SOFT SNOW",
+      tagline: "고요한 겨울빛 속 — 공간을 따뜻하게 채워줄 연말·겨울 플랜트.",
+      beamColor: "rgba(0, 51, 225, 0.025)",
+      beamColor2: "rgba(140, 165, 210, 0.025)",
+      particleColors: ["#c9d8f5", "#b6cae8", "#dce6f7", "#9fb8e3"],
       mode: "snow",
-      count: 115
+      count: 64
     }
   };
 
