@@ -182,8 +182,15 @@
     ctx.restore();
   }
 
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let tabHidden = document.hidden;
+
+  document.addEventListener("visibilitychange", () => {
+    tabHidden = document.hidden;
+  });
+
   function tick() {
-    if (!paused) {
+    if (!paused && !tabHidden && !prefersReduced) {
       time += 1;
       ctx.clearRect(0, 0, width, height);
       const cfg = SEASON_CONFIGS[currentSeason] || SEASON_CONFIGS.summer;

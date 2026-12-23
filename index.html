@@ -5,8 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>dive in flower. — Flower · Plant · Art Shop (부산 일광)</title>
+  <title>DIVE IN FLOWER — Flower · Plant · Art Shop (부산 일광)</title>
   <meta name="description" content="기장 일광 바다 근처의 작은 공간에서 계절의 결을 담은 꽃과 식물을 선보입니다. DIVE IN FLOWER." />
+  <link rel="icon" type="image/png" href="assets/logo-icon.png" />
+  <link rel="apple-touch-icon" href="assets/logo-icon.png" />
+
+  <!-- Open Graph / KakaoTalk Link Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="DIVE IN FLOWER" />
+  <meta property="og:title" content="DIVE IN FLOWER" />
+  <meta property="og:description" content="부산 기장 일광 · Flower / Plant / Art Shop" />
+  <meta property="og:url" content="https://diveinflower.vercel.app/" />
+  <meta property="og:image" content="https://diveinflower.vercel.app/assets/og-logo.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="DIVE IN FLOWER" />
+  <meta name="twitter:description" content="부산 기장 일광 · Flower / Plant / Art Shop" />
+  <meta name="twitter:image" content="https://diveinflower.vercel.app/assets/og-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -103,14 +119,14 @@
         <div id="plant-filter-panel" class="filter-panel">
           <div class="filter-top-row">
             <div class="cat-tabs" role="tablist">
-              <button class="cat-tab active" data-cat="All">All</button>
-              <button class="cat-tab" data-cat="SeasonPick">계절 추천</button>
-              <button class="cat-tab" data-cat="소형">소형</button>
-              <button class="cat-tab" data-cat="중형">중형</button>
-              <button class="cat-tab" data-cat="대형">대형</button>
-              <button class="cat-tab" data-cat="행잉/특이">행잉 · 특이</button>
-              <button class="cat-tab" data-cat="희귀식물">희귀식물</button>
-              <button class="cat-tab" data-cat="Non-Toxic">Pet Friendly</button>
+              <button class="cat-tab active" role="tab" aria-selected="true" data-cat="All">All</button>
+              <button class="cat-tab" role="tab" aria-selected="false" data-cat="SeasonPick">계절 추천</button>
+              <button class="cat-tab" role="tab" aria-selected="false" data-cat="소형">소형</button>
+              <button class="cat-tab" role="tab" aria-selected="false" data-cat="중형">중형</button>
+              <button class="cat-tab" role="tab" aria-selected="false" data-cat="대형">대형</button>
+              <button class="cat-tab" role="tab" aria-selected="false" data-cat="행잉/특이">행잉 · 특이</button>
+              <button class="cat-tab" role="tab" aria-selected="false" data-cat="희귀식물">희귀식물</button>
+              <button class="cat-tab" role="tab" aria-selected="false" data-cat="Non-Toxic">Pet Friendly</button>
             </div>
           </div>
 
@@ -124,6 +140,7 @@
               <option value="all">난이도 전체</option>
               <option value="하">난이도 하 (입문 추천)</option>
               <option value="중">난이도 중</option>
+              <option value="상">난이도 상</option>
             </select>
 
             <select id="filter-sort" class="select-pill" aria-label="정렬 기준">

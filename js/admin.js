@@ -49,7 +49,30 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function normalizeImageUrl(url) {
+    const clean = String(url || "").trim().replace("/diveinflower/600/", "/diveinflower/");
+    if (
+      clean.startsWith("https://") ||
+      clean.startsWith("http://") ||
+      clean.startsWith("data:image/") ||
+      clean.startsWith("uploads/") ||
+      clean.startsWith("assets/")
+    ) {
+      return clean;
+    }
+    return "";
+  }
+
+  function getPlantImages(p) {
+    if (Array.isArray(p.images) && p.images.length > 0) {
+      return p.images.map(normalizeImageUrl).filter(Boolean).slice(0, MAX_IMAGES);
+    }
+    const single = normalizeImageUrl(p.image);
+    return single ? [single] : [];
   }
 
   function resizeImageToDataUrl(file, maxDim = 1000) {
@@ -89,9 +112,10 @@
     for (let i = 0; i < MAX_IMAGES; i++) {
       const url = currentImages[i];
       if (url) {
+        const safeUrl = escapeHtml(normalizeImageUrl(url));
         slots.push(`
           <div class="photo-slot">
-            <img src="${url}" alt="사진 ${i + 1}" referrerpolicy="no-referrer" />
+            <img src="${safeUrl}" alt="사진 ${i + 1}" referrerpolicy="no-referrer" />
             ${i === 0 ? '<span class="photo-slot-badge">대표</span>' : ""}
             <div class="photo-slot-tools">
               ${i > 0 ? `<button type="button" class="slot-btn" data-slot-main="${i}" title="대표 사진으로">대표로</button>` : "<span></span>"}
@@ -165,10 +189,9 @@
     const height = els.height.value.trim();
     const nonToxic = els.nonToxic.checked;
     const soldOut = els.soldOut.checked;
-    const desc = els.desc.value.trim() || "식물의 특징과 관리 팁을 입력하면 여기에 실시간으로 미리보기가 표시됩니다.";
-    const imgUrl = currentImages[0] || "";
+    const imgUrl = normalizeImageUrl(currentImages[0] || "");
     const isPlaceholder = !imgUrl;
-    const img = imgUrl || "assets/logo-clean.png";
+    const img = escapeHtml(imgUrl || "assets/logo-clean.png");
     const photoCountLabel = currentImages.length > 1 ? ` · 사진 ${currentImages.length}장` : "";
 
     els.preview.innerHTML = `
@@ -197,25 +220,29 @@
         )
       : plants;
 
-    els.list.innerHTML = filtered.map((p) => `
-      <div class="admin-row ${p.soldOut ? "is-sold" : ""}" data-id="${p.id}">
-        <img src="${p.image}" alt="${escapeHtml(p.title)}" referrerpolicy="no-referrer" />
+    els.list.innerHTML = filtered.map((p) => {
+      const thumb = escapeHtml(getPlantImages(p)[0] || "assets/logo-clean.png");
+      const safeId = escapeHtml(p.id);
+      return `
+      <div class="admin-row ${p.soldOut ? "is-sold" : ""}" data-id="${safeId}">
+        <img src="${thumb}" alt="${escapeHtml(p.title)}" referrerpolicy="no-referrer" />
         <div>
-          <div class="admin-row-title">${escapeHtml(p.title)} ${p.soldOut ? '<span style="color:#f87171;">[판매완료]</span>' : ""}</div>
+          <div class="admin-row-title">${escapeHtml(p.title)} ${p.soldOut ? '<span style="color:#dc2626;">[판매완료]</span>' : ""}</div>
           <div class="admin-row-meta">
             ${window.DiveInStore.formatPrice(p.price)} · ${escapeHtml(p.category || "플랜트")} · 난이도 ${escapeHtml(p.difficulty || "하")}
             ${p.nonToxic ? " · 😺Non-Toxic" : ""}
           </div>
         </div>
         <div class="row-actions">
-          <button class="mini-btn ${p.soldOut ? "sold-on" : ""}" data-act="toggle-sold" data-id="${p.id}">
+          <button class="mini-btn ${p.soldOut ? "sold-on" : ""}" data-act="toggle-sold" data-id="${safeId}">
             ${p.soldOut ? "판매중 전환" : "판매완료"}
           </button>
-          <button class="mini-btn" data-act="edit" data-id="${p.id}">수정</button>
-          <button class="mini-btn danger" data-act="delete" data-id="${p.id}">삭제</button>
+          <button class="mini-btn" data-act="edit" data-id="${safeId}">수정</button>
+          <button class="mini-btn danger" data-act="delete" data-id="${safeId}">삭제</button>
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
 
     els.list.querySelectorAll("button[data-act]").forEach((btn) => {
       btn.addEventListener("click", () => handleRowAction(btn.dataset.act, btn.dataset.id));
@@ -251,9 +278,7 @@
       els.nonToxic.checked = !!p.nonToxic;
       els.soldOut.checked = !!p.soldOut;
       els.desc.value = p.description || "";
-      currentImages = Array.isArray(p.images) && p.images.length > 0
-        ? p.images.slice(0, MAX_IMAGES)
-        : (p.image ? [p.image] : []);
+      currentImages = getPlantImages(p);
       renderPhotoSlots();
 
       els.modeTitle.textContent = `✎ 게시물 수정 중: ${p.title}`;
@@ -308,12 +333,12 @@
           sessionStorage.setItem(TOKEN_KEY, json.token);
           return { ok: true, mode: "server" };
         }
-      } else if (res.status === 401) {
+      } else if (res.status === 401 || res.status === 400 || res.status >= 500) {
         const json = await res.json().catch(() => ({}));
-        return { ok: false, error: json.error || "비밀번호가 올바르지 않습니다." };
+        return { ok: false, error: json.error || "서버 인증 중 오류가 발생했습니다." };
       }
     } catch (_) {
-      // Static / offline fallback
+      // Static / offline (file://) fallback only when fetch itself cannot reach a server
     }
 
     // 2. Static fallback via Web Crypto SHA-256
@@ -438,6 +463,7 @@
         });
         const json = await res.json();
         if (res.ok && json.ok) {
+          if (json.token) sessionStorage.setItem(TOKEN_KEY, json.token);
           changed = true;
         } else {
           pwToast.textContent = json.error || "비밀번호 변경에 실패했습니다.";
@@ -464,13 +490,14 @@
       }
     });
 
-    const loaded = await window.DiveInStore.loadPlants();
-    plants = loaded.plants;
-    els.syncText.textContent = loaded.source === "server"
-      ? "서버 DB 실시간 연결됨"
-      : "기본 카탈로그 / 브라우저 저장소 모드";
-
-    renderList();
+    if (status.authenticated) {
+      const loaded = await window.DiveInStore.loadPlants();
+      plants = loaded.plants;
+      els.syncText.textContent = loaded.source === "server"
+        ? "서버 DB 실시간 연결됨"
+        : "기본 카탈로그 / 브라우저 저장소 모드";
+      renderList();
+    }
     renderPhotoSlots();
     renderPreview();
 
@@ -500,8 +527,11 @@
     // Add photo by URL button
     if (els.addUrlBtn && els.imageUrlAdd) {
       els.addUrlBtn.addEventListener("click", () => {
-        const url = els.imageUrlAdd.value.trim();
-        if (!url) return;
+        const url = normalizeImageUrl(els.imageUrlAdd.value);
+        if (!url) {
+          showToast("https:// 또는 http://로 시작하는 올바른 이미지 URL을 입력해 주세요.");
+          return;
+        }
         if (currentImages.length >= MAX_IMAGES) {
           showToast(`사진은 최대 ${MAX_IMAGES}장까지 등록할 수 있습니다.`);
           return;
@@ -517,7 +547,7 @@
     els.form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (currentImages.length === 0) {
-        const pendingUrl = els.imageUrlAdd ? els.imageUrlAdd.value.trim() : "";
+        const pendingUrl = els.imageUrlAdd ? normalizeImageUrl(els.imageUrlAdd.value) : "";
         if (pendingUrl) {
           currentImages.push(pendingUrl);
           els.imageUrlAdd.value = "";
@@ -527,9 +557,11 @@
         }
       }
       const id = els.editId.value || String(Date.now());
+      const existingIdx = plants.findIndex((p) => String(p.id) === String(id));
+      const existingCreatedAt = existingIdx >= 0 ? plants[existingIdx].createdAt : Date.now();
       const entry = {
         id,
-        createdAt: Date.now(),
+        createdAt: existingCreatedAt || Date.now(),
         title: els.title.value.trim(),
         price: Number(els.price.value || 0),
         category: els.category.value,
@@ -544,7 +576,6 @@
         images: currentImages.slice(0, MAX_IMAGES)
       };
 
-      const existingIdx = plants.findIndex((p) => String(p.id) === String(id));
       if (existingIdx >= 0) {
         plants[existingIdx] = { ...plants[existingIdx], ...entry };
         await persistAll(`'${entry.title}' 게시물이 수정되었습니다!`);
@@ -609,11 +640,12 @@
       reader.readAsText(file);
     });
 
-    // Reset to original 54
+    // Reset to latest defaults (63 items)
     document.getElementById("reset-default-btn").addEventListener("click", async () => {
-      if (!confirm("기존 다이브인플라워 54개 원본 게시물로 초기화하시겠습니까?")) return;
+      const count = (window.DEFAULT_PLANTS || []).length;
+      if (!confirm(`최신 다이브인플라워 ${count}개 원본 게시물로 초기화하시겠습니까?`)) return;
       plants = JSON.parse(JSON.stringify(window.DEFAULT_PLANTS));
-      await persistAll("원본 54개 게시물로 복원되었습니다.");
+      await persistAll(`최신 원본 ${count}개 게시물로 복원되었습니다.`);
     });
   }
 

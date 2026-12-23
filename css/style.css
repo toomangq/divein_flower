@@ -443,11 +443,6 @@ a { color: inherit; }
   pointer-events: none;
 }
 
-[data-season="winter"] .plant-corner-flag {
-  background: rgba(15, 18, 26, 0.85);
-  color: #f0f4ff;
-}
-
 .plant-body {
   padding: 15px 4px 0;
   text-align: center;
@@ -1382,8 +1377,9 @@ a { color: inherit; }
   /* Modal Bottom-Sheet on Mobile */
   .modal-backdrop { padding: 0; align-items: flex-end; }
   .modal-sheet { grid-template-columns: 1fr; max-height: 92dvh; border-left: none; border-right: none; border-bottom: none; }
-  .modal-media { min-height: 250px; max-height: 320px; }
-  .modal-content { padding: 22px 18px 28px; }
+  .modal-media { min-height: auto; max-height: none; }
+  .modal-main-stage { min-height: 240px; height: 280px; }
+  .modal-content { padding: 20px 18px 28px; }
 
   .top-sections-flow {
     display: flex;

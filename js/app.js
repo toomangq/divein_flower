@@ -1,4 +1,4 @@
-// DIVE IN FLOWER — Minimal Gallery Storefront Controller (hoji.kr-inspired)
+// DIVE IN FLOWER — Minimal Gallery Storefront Controller
 
 (function () {
   const state = {
@@ -10,33 +10,8 @@
     hideSoldOut: false,
     sort: "default",
     visibleCount: 24,
-    heroIndex: 0,
-    heroPaused: false,
     splitIndex: 0
   };
-
-  const HERO_SLIDES = [
-    {
-      sub: "ILGWANG, BUSAN · SIGNATURE BLUE",
-      title: "Dive In Flower — 일광 블루 아크릴 오브제",
-      image: "https://mblogthumb-phinf.pstatic.net/MjAyMzEwMTNfMjIg/MDAxNjk3MTg2MTMxMTk3.IFDXsMKzL4Jf_7II1UDmCdBXayDiSSlOgsIRxj3oHYcg.oRThOjKH49t_C3y4KxfseKp75UtbnYoQq52ykxmBmNog.JPEG.prahang/IMG_8617.JPG?type=w800"
-    },
-    {
-      sub: "COASTAL FLOWER & PLANT SHOP",
-      title: "부산 기장 일광 해빛6로 61-10, 1층",
-      image: "https://mblogthumb-phinf.pstatic.net/MjAyMzEwMTNfNzUg/MDAxNjk3MTg1NzI0NzQz.t5u9tPNKKk3lLvA8akiUhURZa3F4whqJd6moofnkpzog.St813mTvk7Acf8-wGOX1pKbDM1o7pTX8U20GgJ3ypNcg.JPEG.prahang/IMG_8464.JPG?type=w800"
-    },
-    {
-      sub: "BOTANICAL ARCHIVE",
-      title: "노출 콘크리트와 코발트 블루가 만나는 식물 아틀리에",
-      image: "https://mblogthumb-phinf.pstatic.net/MjAyMzEwMTNfNTQg/MDAxNjk3MTg2MDU1ODUx.pwr4bCtna3Iik0mgnquBe_9l3ElOUVIdJsrWVTvUTLYg.lzc4ENGyJVPxRNgoumg2ik86y1SlabNpF08o4Thxz9Ug.JPEG.prahang/IMG_8458.JPG?type=w800"
-    },
-    {
-      sub: "FLOWER · PLANT · ART",
-      title: "선명한 계절 꽃과 작은 드로잉·포스터가 어우러진 공간",
-      image: "https://mblogthumb-phinf.pstatic.net/MjAyMzEwMTNfMTI0/MDAxNjk3MTg3MTY3MjIz.ECCXYuHBhVJ9y5p9nJwk5K9x3F06AZVRuH_iqi0g-pwg.6TdfiaB1JeGogd9vZS0jXnnOXONuFwtwQOgRsS8ZSpUg.JPEG.prahang/IMG_8549.JPG?type=w800"
-    }
-  ];
 
   const SEASON_EDITORIAL = {
     spring: {
@@ -66,7 +41,30 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function normalizeImageUrl(url) {
+    const clean = String(url || "").trim().replace("/diveinflower/600/", "/diveinflower/");
+    if (
+      clean.startsWith("https://") ||
+      clean.startsWith("http://") ||
+      clean.startsWith("data:image/") ||
+      clean.startsWith("uploads/") ||
+      clean.startsWith("assets/")
+    ) {
+      return clean;
+    }
+    return "";
+  }
+
+  function getPlantImages(p) {
+    if (Array.isArray(p.images) && p.images.length > 0) {
+      return p.images.map(normalizeImageUrl).filter(Boolean).slice(0, 4);
+    }
+    const single = normalizeImageUrl(p.image);
+    return single ? [single] : [];
   }
 
   // ---------- Season Application ----------
@@ -77,9 +75,7 @@
     document.documentElement.setAttribute("data-season", target);
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) {
-      themeMeta.setAttribute("content", "#ffffff");
-    }
+    if (themeMeta) themeMeta.setAttribute("content", "#ffffff");
 
     if (window.DiveInCinema) {
       window.DiveInCinema.setSeason(target);
@@ -96,109 +92,49 @@
     updateSplitMedia();
   }
 
-  // ---------- Header Scroll Transparency & Scroll-to-Top ----------
+  // ---------- Scroll-to-Top ----------
   function initScrollEffects() {
-    const header = document.getElementById("site-header");
     const topBtn = document.getElementById("scroll-top-btn");
+    if (!topBtn) return;
 
     function onScroll() {
-      const y = window.scrollY || 0;
-      if (header) header.classList.toggle("is-scrolled", y > 40);
-      if (topBtn) topBtn.classList.toggle("visible", y > 480);
+      topBtn.classList.toggle("visible", (window.scrollY || 0) > 480);
     }
 
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-
-    if (topBtn) {
-      topBtn.addEventListener("click", () => {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    }
-  }
-
-  // ---------- Full-Bleed Hero Banner ----------
-  function initHeroBanner() {
-    const banner = document.getElementById("home");
-    const slidesHost = document.getElementById("hero-slides");
-    const subEl = document.getElementById("hero-caption-sub");
-    const mainEl = document.getElementById("hero-caption-main");
-    const prevBtn = document.getElementById("hero-prev-btn");
-    const nextBtn = document.getElementById("hero-next-btn");
-    const pauseBtn = document.getElementById("hero-pause-btn");
-
-    if (!slidesHost) return;
-
-    slidesHost.innerHTML = HERO_SLIDES.map((s, idx) => `
-      <div class="hero-slide ${idx === 0 ? "active" : ""}">
-        <img src="${s.image}" alt="${escapeHtml(s.title)}" referrerpolicy="no-referrer" />
-      </div>
-    `).join("");
-
-    function showHero(i) {
-      state.heroIndex = (i + HERO_SLIDES.length) % HERO_SLIDES.length;
-      slidesHost.querySelectorAll(".hero-slide").forEach((el, idx) => {
-        el.classList.toggle("active", idx === state.heroIndex);
-      });
-      const cur = HERO_SLIDES[state.heroIndex];
-      if (subEl) subEl.textContent = cur.sub;
-      if (mainEl) mainEl.textContent = cur.title;
-    }
-
-    showHero(0);
-
-    setInterval(() => {
-      if (!state.heroPaused) showHero(state.heroIndex + 1);
-    }, 5600);
-
-    if (prevBtn) prevBtn.addEventListener("click", () => showHero(state.heroIndex - 1));
-    if (nextBtn) nextBtn.addEventListener("click", () => showHero(state.heroIndex + 1));
-    if (pauseBtn) {
-      pauseBtn.addEventListener("click", () => {
-        state.heroPaused = !state.heroPaused;
-        banner.classList.toggle("paused", state.heroPaused);
-        if (window.DiveInCinema) window.DiveInCinema.setPaused(state.heroPaused);
-        pauseBtn.textContent = state.heroPaused ? "▶" : "❚❚";
-      });
-    }
+    topBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
   }
 
   // ---------- Seasonal Split Carousel ----------
   function getSeasonalPlants() {
     const picked = state.plants.filter((p) => !p.soldOut && p.season === state.season);
-    return picked.length >= 3 ? picked : state.plants.filter((p) => !p.soldOut).slice(0, 6);
+    if (picked.length >= 3) return picked;
+    const available = state.plants.filter((p) => !p.soldOut);
+    return available.length > 0 ? available.slice(0, 6) : state.plants.slice(0, 6);
   }
 
   function updateSplitMedia() {
     const imgEl = document.getElementById("split-media-img");
     if (!imgEl || state.plants.length === 0) return;
     const pool = getSeasonalPlants();
+    if (pool.length === 0) return;
     const cur = pool[state.splitIndex % pool.length];
-    if (!cur) return;
-    imgEl.src = cur.image;
-    imgEl.alt = cur.title;
+    const imgs = getPlantImages(cur);
+    if (!imgs[0]) return;
+    imgEl.src = imgs[0];
+    imgEl.alt = cur.title || "계절 큐레이션 식물";
     imgEl.style.cursor = "pointer";
     imgEl.onclick = () => openPlantModal(cur.id);
   }
 
-  function normalizeImageUrl(url) {
-    return String(url || "").replace("/diveinflower/600/", "/diveinflower/");
-  }
-
-  function getPlantImages(p) {
-    if (Array.isArray(p.images) && p.images.length > 0) {
-      return p.images.filter(Boolean).map(normalizeImageUrl).slice(0, 4);
-    }
-    return p.image ? [normalizeImageUrl(p.image)] : [];
-  }
-
-  // ---------- Plant Card Markup (hoji.kr minimalist 3:4 card) ----------
+  // ---------- Plant Card Markup (3:4 portrait) ----------
   function createPlantCardHTML(p) {
     const imgs = getPlantImages(p);
-    const primary = imgs[0] || "";
-    const secondary = imgs[1] || "";
+    const primary = escapeHtml(imgs[0] || "assets/logo-clean.png");
+    const secondary = imgs[1] ? escapeHtml(imgs[1]) : "";
     return `
-      <article class="plant-card ${p.soldOut ? "is-sold" : ""}" data-id="${p.id}">
+      <article class="plant-card ${p.soldOut ? "is-sold" : ""}" data-id="${escapeHtml(p.id)}">
         <div class="plant-thumb-wrap">
           <img src="${primary}" alt="${escapeHtml(p.title)}" loading="lazy" referrerpolicy="no-referrer" />
           ${secondary ? `<img class="thumb-secondary" src="${secondary}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : ""}
@@ -210,17 +146,6 @@
         </div>
       </article>
     `;
-  }
-
-  // ---------- Render Our Favorite (8 curated plants) ----------
-  function renderFavorites() {
-    const host = document.getElementById("favorites-grid");
-    if (!host) return;
-    const favs = state.plants.filter((p) => !p.soldOut && p.price > 0).slice(0, 8);
-    host.innerHTML = favs.map(createPlantCardHTML).join("");
-    host.querySelectorAll(".plant-card").forEach((card) => {
-      card.addEventListener("click", () => openPlantModal(card.dataset.id));
-    });
   }
 
   // ---------- Filter & Render Plant Archive ----------
@@ -248,7 +173,7 @@
       list = list.filter((p) =>
         (p.title || "").toLowerCase().includes(q) ||
         (p.description || "").toLowerCase().includes(q) ||
-        (p.tags || []).some((t) => t.toLowerCase().includes(q)) ||
+        (p.tags || []).some((t) => String(t).toLowerCase().includes(q)) ||
         (p.category || "").toLowerCase().includes(q)
       );
     }
@@ -302,41 +227,33 @@
     }
   }
 
+  function syncCategoryTabUI(activeCat) {
+    document.querySelectorAll(".cat-tab").forEach((t) => {
+      const isAct = t.dataset.cat === activeCat;
+      t.classList.toggle("active", isAct);
+      t.setAttribute("aria-selected", String(isAct));
+    });
+  }
+
   function jumpToArchiveFilter({ category, difficulty }) {
-    if (category) {
-      state.category = category;
-      document.querySelectorAll(".cat-tab").forEach((t) => {
-        t.classList.toggle("active", t.dataset.cat === category);
-      });
-    } else {
-      state.category = "All";
-      document.querySelectorAll(".cat-tab").forEach((t) => {
-        t.classList.toggle("active", t.dataset.cat === "All");
-      });
-    }
+    state.category = category || "All";
+    syncCategoryTabUI(state.category);
 
     const diffSel = document.getElementById("filter-difficulty");
     state.difficulty = difficulty || "all";
     if (diffSel) diffSel.value = state.difficulty;
 
+    // Reset stale search & sold-out filters so jumped collections are never unexpectedly empty
+    const searchInput = document.getElementById("plant-search");
+    const hideSold = document.getElementById("filter-hide-sold");
+    state.search = "";
+    state.hideSoldOut = false;
+    if (searchInput) searchInput.value = "";
+    if (hideSold) hideSold.checked = false;
+
     state.visibleCount = 24;
     renderPlants();
     document.getElementById("plants").scrollIntoView({ behavior: "smooth" });
-  }
-
-  // ---------- Studio Gallery Strip ----------
-  function renderStudioStrip() {
-    const host = document.getElementById("studio-strip-grid");
-    if (!host || !window.DIVE_IN_SHOP_GALLERY) return;
-
-    host.innerHTML = window.DIVE_IN_SHOP_GALLERY.map((item) => `
-      <figure class="studio-strip-card">
-        <div class="studio-strip-thumb">
-          <img src="${item.image}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" />
-        </div>
-        <figcaption class="studio-strip-cap">${escapeHtml(item.title)}</figcaption>
-      </figure>
-    `).join("");
   }
 
   // ---------- Plant Detail Modal (Multi-Photo Gallery up to 4) ----------
@@ -344,10 +261,14 @@
   let modalImgIndex = 0;
 
   function updateModalPhoto(idx) {
-    if (modalImages.length === 0) return;
-    modalImgIndex = (idx + modalImages.length) % modalImages.length;
     const imgEl = document.getElementById("modal-img");
     const counterEl = document.getElementById("modal-img-counter");
+    if (modalImages.length === 0) {
+      imgEl.src = "assets/logo-clean.png";
+      if (counterEl) counterEl.textContent = "";
+      return;
+    }
+    modalImgIndex = (idx + modalImages.length) % modalImages.length;
     imgEl.src = modalImages[modalImgIndex];
     if (counterEl) {
       counterEl.textContent = `${modalImgIndex + 1} / ${modalImages.length}`;
@@ -379,7 +300,7 @@
       thumbsHost.innerHTML = hasMultiple
         ? modalImages.map((src, i) => `
             <button type="button" class="modal-thumb-btn ${i === 0 ? "active" : ""}" data-thumb-idx="${i}">
-              <img src="${src}" alt="${escapeHtml(plant.title)} ${i + 1}" referrerpolicy="no-referrer" />
+              <img src="${escapeHtml(src)}" alt="${escapeHtml(plant.title)} ${i + 1}" referrerpolicy="no-referrer" />
             </button>
           `).join("")
         : "";
@@ -404,18 +325,19 @@
 
     backdrop.classList.add("open");
     document.body.style.overflow = "hidden";
+    const closeBtn = document.getElementById("modal-close-btn");
+    if (closeBtn) closeBtn.focus();
   }
 
   function closePlantModal() {
-    document.getElementById("plant-modal").classList.remove("open");
+    const backdrop = document.getElementById("plant-modal");
+    if (backdrop) backdrop.classList.remove("open");
     document.body.style.overflow = "";
   }
 
   // ---------- Init ----------
   async function init() {
     initScrollEffects();
-    initHeroBanner();
-    renderStudioStrip();
 
     const { plants } = await window.DiveInStore.loadPlants();
     state.plants = plants;
@@ -424,10 +346,8 @@
     const initialSeason = pref === "auto" ? window.DiveInStore.getAutoSeason() : pref;
     applySeason(initialSeason);
 
-    renderFavorites();
     renderPlants();
 
-    // Header search icon opens filter panel & focuses search input
     const headerSearchBtn = document.getElementById("header-search-btn");
     const mobileFilterBtn = document.getElementById("mobile-filter-toggle");
     const filterPanel = document.getElementById("plant-filter-panel");
@@ -455,7 +375,6 @@
       });
     }
 
-    // Split carousel controls
     const splitPrev = document.getElementById("split-prev-btn");
     const splitNext = document.getElementById("split-next-btn");
     const splitCta = document.getElementById("split-cta-btn");
@@ -477,7 +396,6 @@
       splitCta.addEventListener("click", () => jumpToArchiveFilter({ category: "SeasonPick" }));
     }
 
-    // Collection editorial jump links
     document.querySelectorAll(".collection-jump").forEach((btn) => {
       btn.addEventListener("click", () => {
         jumpToArchiveFilter({
@@ -487,12 +405,10 @@
       });
     });
 
-    // Category tabs
     document.querySelectorAll(".cat-tab").forEach((tab) => {
       tab.addEventListener("click", () => {
-        document.querySelectorAll(".cat-tab").forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
         state.category = tab.dataset.cat;
+        syncCategoryTabUI(state.category);
         state.visibleCount = 24;
         renderPlants();
       });
@@ -510,6 +426,7 @@
     if (diffSel) {
       diffSel.addEventListener("change", (e) => {
         state.difficulty = e.target.value;
+        state.visibleCount = 24;
         renderPlants();
       });
     }
@@ -518,6 +435,7 @@
     if (sortSel) {
       sortSel.addEventListener("change", (e) => {
         state.sort = e.target.value;
+        state.visibleCount = 24;
         renderPlants();
       });
     }
@@ -526,6 +444,7 @@
     if (hideSold) {
       hideSold.addEventListener("change", (e) => {
         state.hideSoldOut = e.target.checked;
+        state.visibleCount = 24;
         renderPlants();
       });
     }
@@ -546,18 +465,21 @@
       });
     }
 
-    // Modal close & multi-photo nav
     const modalBackdrop = document.getElementById("plant-modal");
     document.getElementById("modal-close-btn").addEventListener("click", closePlantModal);
     const modalPrev = document.getElementById("modal-img-prev");
     const modalNext = document.getElementById("modal-img-next");
     if (modalPrev) modalPrev.addEventListener("click", () => updateModalPhoto(modalImgIndex - 1));
     if (modalNext) modalNext.addEventListener("click", () => updateModalPhoto(modalImgIndex + 1));
+
     modalBackdrop.addEventListener("click", (e) => {
       if (e.target === modalBackdrop) closePlantModal();
     });
     document.addEventListener("keydown", (e) => {
+      if (!modalBackdrop.classList.contains("open")) return;
       if (e.key === "Escape") closePlantModal();
+      else if (e.key === "ArrowLeft" && modalImages.length > 1) updateModalPhoto(modalImgIndex - 1);
+      else if (e.key === "ArrowRight" && modalImages.length > 1) updateModalPhoto(modalImgIndex + 1);
     });
   }
 

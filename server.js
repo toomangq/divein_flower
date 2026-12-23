@@ -84,7 +84,14 @@ function sendJson(res, status, obj) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  let urlPath = "/";
+  try {
+    urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  } catch {
+    res.writeHead(400);
+    res.end("Bad Request");
+    return;
+  }
 
   // API: GET /api/auth/status
   if (urlPath === "/api/auth/status" && req.method === "GET") {
@@ -147,7 +154,11 @@ const server = http.createServer(async (req, res) => {
         isDefault: false
       };
       fs.writeFileSync(AUTH_FILE, JSON.stringify(updated, null, 2), "utf8");
-      sendJson(res, 200, { ok: true });
+      // Revoke all old sessions and issue a fresh token for this session
+      activeTokens.clear();
+      const newToken = crypto.randomBytes(24).toString("hex");
+      activeTokens.add(newToken);
+      sendJson(res, 200, { ok: true, token: newToken });
     } catch (err) {
       sendJson(res, 400, { ok: false, error: err.message });
     }
@@ -240,10 +251,16 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Static file serving (block direct download of admin-auth.json)
+  // Static file serving (block direct download of sensitive/server files)
   let relPath = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-  const safePath = path.normalize(path.join(ROOT, relPath));
-  if (!safePath.startsWith(ROOT) || path.basename(safePath) === "admin-auth.json") {
+  const safePath = path.resolve(ROOT, relPath);
+  const blockedNames = new Set(["admin-auth.json", "server.js", "package.json"]);
+  if (
+    (safePath !== ROOT && !safePath.startsWith(ROOT + path.sep)) ||
+    blockedNames.has(path.basename(safePath)) ||
+    relPath.startsWith("lib/") ||
+    relPath.startsWith("api/")
+  ) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
