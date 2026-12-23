@@ -186,14 +186,11 @@ a { color: inherit; }
   color: #111111;
 }
 
-.brand-wordmark {
-  font-family: "Dubai Medium", "Dubai", "Plus Jakarta Sans", "Noto Sans KR", sans-serif;
-  font-size: 1.38rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  color: #111111;
-  line-height: 1;
-  white-space: nowrap;
+.brand-wordmark-img {
+  height: 22px;
+  width: auto;
+  display: block;
+  object-fit: contain;
 }
 
 /* Right Utility Icons (1px stroke outline) */
@@ -222,17 +219,9 @@ a { color: inherit; }
   opacity: 0.58;
 }
 
-/* Header contrast over Hero photo before scroll */
-.site-header:not(.is-scrolled) .nav-links a,
-.site-header:not(.is-scrolled) .brand-wordmark,
-.site-header:not(.is-scrolled) .util-icon-btn {
-  text-shadow: 0 1px 12px rgba(255, 255, 255, 0.72);
-}
-
-[data-season="winter"] .site-header:not(.is-scrolled) .nav-links a,
-[data-season="winter"] .site-header:not(.is-scrolled) .brand-wordmark,
-[data-season="winter"] .site-header:not(.is-scrolled) .util-icon-btn {
-  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.75);
+.site-header,
+.site-header * {
+  text-shadow: none !important;
 }
 
 /* ---------- FULL-BLEED EDITORIAL HERO (hoji.kr ~540px band) ---------- */
@@ -1207,7 +1196,7 @@ a { color: inherit; }
 
   .brand-link { justify-content: flex-start; gap: 8px; }
   .brand-logo-badge { width: 30px; height: 30px; }
-  .brand-wordmark { font-size: 1.08rem; letter-spacing: 0.1em; }
+  .brand-wordmark-img { height: 17px; }
   .header-utils { gap: 14px; }
 
   .hero-banner { height: 56vh; min-height: 360px; }
