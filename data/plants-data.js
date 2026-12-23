@@ -72,10 +72,136 @@ window.DIVE_IN_SHOP_GALLERY = [
 
 window.DEFAULT_PLANTS = [
   {
+    id: "6400120",
+    title: "플로리다 뷰티 그린",
+    price: 79000,
+    soldOut: false,
+    category: "중형",
+    difficulty: "하",
+    nonToxic: false,
+    height: "",
+    tags: ["반려식물", "플랜테리어"],
+    season: "all",
+    description: "깊고 선명한 초록빛 잎과 개성 넘치는 독특한 수형이 매력적인 플로리다 뷰티 그린은 공간에 싱그러운 에너지를 채워주는 관엽식물입니다. 식물을 처음 키우는 분들도 풍성하게 자라는 기쁨을 쉽게 누릴 수 있습니다. 오늘, 어디에 두어도 감각적인 포인트가 되어줄 플로리다 뷰티 그린으로 나만의 플랜테리어를 완성해 보세요!",
+    image: "https://storage.googleapis.com/cr-resource/image/c3f07ef705f06c91a06ced220fb8f183/diveinflower/f65e9d6437881278595fa17f6e0b0776.jpg"
+  },
+  {
+    id: "6395646",
+    title: "콩란(녹영)",
+    price: 37000,
+    soldOut: false,
+    category: "행잉/특이",
+    difficulty: "하",
+    nonToxic: false,
+    height: "",
+    tags: ["반려식물", "행잉"],
+    season: "all",
+    description: "통통하고 동글동글한 초록 구슬이 줄지어 내려오는 모습이 마치 보석 목걸이처럼 사랑스러운 콩란(녹영)입니다. 시간이 지날수록 아래로 풍성하고 길게 늘어지며 자라나, 경쾌하고 감각적인 리듬감을 더해줍니다. 빛이 잘 들고 통풍이 좋은 창가에 두면 건강하게 자라며, 잎을 살짝 만져보아 물이 필요할 때만 챙겨주면 되어 소소하게 돌보는 즐거움이 있는 반려식물입니다.",
+    image: "https://lh3.googleusercontent.com/Yq-VJsfXzMU1YjZQWeXoB2SJskVgXAsplxVS0d15rwWE0i_7DN0a4diN04e_sBGiqTf1jDEV1V1RZ2eph0oiZuCFyT2Zk5CSks9T9lyWa5K_IVoqgBQn=w800"
+  },
+  {
+    id: "6395644",
+    title: "연필선인장",
+    price: 38000,
+    soldOut: false,
+    category: "소형",
+    difficulty: "하",
+    nonToxic: false,
+    height: "",
+    tags: ["반려식물", "선인장", "인테리어식물"],
+    season: "all",
+    description: "군더더기 없이 매끈하게 뻗어 올라간 초록빛 줄기가 세련되고 모던한 분위기를 연출하는 연필선인장입니다. 가시가 없어 아이가 있는 공간에서도 비교적 편안하게 두기 좋으며, 물 주기가 길어 관리가 간편하므로, 미니멀한 인테리어에 감각적인 포인트를 더해줄 반려식물로 추천합니다.",
+    image: "https://lh3.googleusercontent.com/1m9PL9T7i6Y3pv7mgBV5Os5fxeZakhph0--bpVdJj40XxAgubewj3xTjrZTXZIjsJbdSIoDDHD10CJ6AS0b5l7DkHQroW3VWgO6duRdNDoU0zLBGVb3T2-4=w800"
+  },
+  {
+    id: "6395643",
+    title: "원숭이꼬리 선인장",
+    price: 37000,
+    soldOut: false,
+    category: "행잉/특이",
+    difficulty: "하",
+    nonToxic: false,
+    height: "",
+    tags: ["반려식물", "선인장", "행잉"],
+    season: "all",
+    description: "보들보들하고 하얀 솜털을 두른 앙증맞은 자태가 시선을 사로잡는 미니 원숭이꼬리선인장. 볕이 잘 드는 곳에 두면 시간이 지날수록 아래로 부드럽게 늘어지며 자라나, 작은 선반이나 행잉 공간에 위트 있고 포근한 분위기를 더해줍니다. 손이 많이 가지 않고 튼튼하게 자라는 편이라, 식물을 처음 키워보는 분들도 책상 위 반려식물로 부담 없이 즐기기 좋습니다.",
+    image: "https://lh3.googleusercontent.com/fuQaF0xjMzwMChVBK1U7mb87yuN8WHrbtpdDqZU3YvwvCKYMSmfcoqz-O_a_fbsGKNBGMtG_JTbFb_8CsuHvcuY8J5SkB7tALVCZ-JdcPGrEShTIdyH82nw=w800"
+  },
+  {
+    id: "6395639",
+    title: "파키라",
+    price: 39000,
+    soldOut: false,
+    category: "중형",
+    difficulty: "하",
+    nonToxic: true,
+    height: "",
+    tags: ["반려식물", "개업화분", "Non-Toxic"],
+    season: "all",
+    description: "시원하게 뻗어 나가는 다섯 갈래의 푸른 잎사귀와 튼튼하게 자리 잡은 목대가 돋보이는 파키라입니다. '행운'과 '재물'을 부르는 기분 좋은 꽃말을 지녀, 새로운 시작을 응원하는 집들이나 개업 선물로도 오랫동안 사랑받는 식물입니다. 생명력이 강하고 건조함에도 잘 견뎌내어, 식물 키우기가 처음인 분들도 부담 없이 공간에 싱그러운 초록빛을 더할 수 있습니다.",
+    image: "https://lh3.googleusercontent.com/_pYggL_FdmzxGWJ4fGL_gwhJCGivOYu2tumkuRuyVYiVQGKK0ZP1XU5p2W4Uta840FTzSXRD4N94Aeia2KGAhq4sD23wx7AmAKuMBCdNc49AsypT8vp1=w800"
+  },
+  {
+    id: "6395636",
+    title: "필레아페페 문밸리",
+    price: 41000,
+    soldOut: false,
+    category: "소형",
+    difficulty: "하",
+    nonToxic: true,
+    height: "",
+    tags: ["반려식물", "Non-Toxic"],
+    season: "spring",
+    description: "달 표면의 분화구를 닮은 올록볼록한 잎맥과 깊고 진한 텍스처가 매력적인 페페 문밸리. 연두색 잎 위를 수놓은 짙은 와인빛 무늬가 신비롭고 입체적인 분위기를 자아내어, 가까이 볼수록 빠져드는 특별한 아름다움을 지녔습니다. 아담한 크기와 관리의 용이함 덕분에 선반이나 테이블 위에서 감각적인 인테리어 포인트로 즐기기 좋습니다.",
+    image: "https://lh3.googleusercontent.com/oi1M90zZluZ7f0tqdQTvF8FbdFlWpJtpvDJdsTBnzllBh_V_nmM17QGndnKQRjpqFMZtk9UTV0qe0sFKXBuWJKNrWE9CLvHr6hciZpdJk5NyAImiFrBw=w800"
+  },
+  {
+    id: "6395634",
+    title: "알로카시아 타이니댄서",
+    price: 63000,
+    soldOut: false,
+    category: "소형",
+    difficulty: "하",
+    nonToxic: false,
+    height: "",
+    tags: ["반려식물", "선물추천"],
+    season: "summer",
+    description: "이름처럼 발랄하게 춤추는 듯한 앙증맞은 잎 모양이 시선을 사로잡는 알로카시아 타이니댄서입니다. 길고 우아한 줄기 끝에 컵처럼 오목하게 달린 잎사귀들이 산뜻하고 경쾌한 분위기를 만들어 줍니다. 공간을 많이 차지하지 않으면서도 특유의 아기자기한 수형으로, 책상 위나 선반 한쪽에 생기를 더하는 기분 좋은 포인트가 되어줍니다.",
+    image: "https://lh3.googleusercontent.com/COMStAagtepXXYk1hvCOvkaceg_VRlQGxGIktmb3uC1xH4-jLP-bRb3Qw5fL-aXbd7sZCs1M6cFPfgcQ4YINCIzhPiGGBEvaomSEGYKizKhvx7zNCBWZWg=w800"
+  },
+  {
+    id: "6395627",
+    title: "율마 [재고 1개]",
+    price: 38000,
+    soldOut: false,
+    category: "소형",
+    difficulty: "중",
+    nonToxic: false,
+    height: "",
+    tags: ["반려식물", "피톤치드"],
+    season: "winter",
+    description: "싱그러운 연둣빛 잎사귀가 공간에 화사한 생기를 불어넣는 율마. 잎을 가볍게 쓸어 올릴 때마다 퍼지는 상쾌하고 은은한 레몬 향은 지친 하루에 기분 좋은 피톤치드 휴식을 선물합니다. 햇살이 잘 드는 창가나 베란다에 두면 단정한 수형으로 자라며, 사계절 내내 맑고 푸른 숲의 분위기를 즐길 수 있습니다.",
+    image: "https://lh3.googleusercontent.com/AnSrhubI8kH55OQ4sR_6Tj4_9Y1n2Jy-WOXTCAFFQ3MHApCRgtejwJvLzhkSPgqLxSxIj4tq5qGcbsMriSjur_OAzhEjPlYo3rJKz861-vcjNr7cepRQWX0=w800"
+  },
+  {
+    id: "6395626",
+    title: "칼라데아 메달리온",
+    price: 74000,
+    soldOut: false,
+    category: "중형",
+    difficulty: "하",
+    nonToxic: true,
+    height: "",
+    tags: ["반려식물", "Non-Toxic"],
+    season: "all",
+    description: "한 폭의 수채화처럼 섬세한 무늬를 품은 앞면과 매혹적인 버건디 빛 뒷면이 만나, 어떤 공간에서도 독보적인 존재감을 뽐내는 칼라데아 메달리온입니다. 낮에는 잎을 활짝 펼치고 밤에는 조용히 오므리며 숨을 쉬는 '기도하는 식물'로, 하루의 흐름을 함께하는 특별한 즐거움을 선사합니다. 오묘한 색감의 도자기 화분에 식재되어, 빛이 은은하게 드는 거실이나 서재에 감각적인 포인트를 더해줍니다.",
+    image: "https://lh3.googleusercontent.com/sNC8nIr8GunJVTQqBJw75U7aaukshGOGj6XOSRmcX5g3SH2F3jA_PGGrY39kOpoUT7Ehcb0IKwYG6Wh2WdxzE8uzzrcuxCiipYZYnIal_v9MV1uyeA0wvDg=w800"
+  },
+  {
     id: "6392305",
     title: "포인세티아",
     price: 58000,
-    soldOut: false,
+    soldOut: true,
     category: "소형",
     difficulty: "중",
     nonToxic: false,
@@ -215,7 +341,7 @@ window.DEFAULT_PLANTS = [
     id: "6353382",
     title: "필로덴드론 피브라에카타필룸 (페루)",
     price: 38000,
-    soldOut: false,
+    soldOut: true,
     category: "소형",
     difficulty: "하",
     nonToxic: false,
@@ -411,7 +537,7 @@ window.DEFAULT_PLANTS = [
     id: "6270519",
     title: "칼라데아 오나타",
     price: 42000,
-    soldOut: false,
+    soldOut: true,
     category: "소형",
     difficulty: "중",
     nonToxic: true,
@@ -831,7 +957,7 @@ window.DEFAULT_PLANTS = [
 
 // Shared Data Store (supports Node API when running via server.js, plus localStorage fallback for static hosting)
 window.DiveInStore = (function () {
-  const STORAGE_KEY = "diveinflower_plants_v1";
+  const STORAGE_KEY = "diveinflower_plants_v2";
   const SEASON_KEY = "diveinflower_season_pref_v1";
 
   async function loadPlants() {
