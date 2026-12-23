@@ -108,23 +108,14 @@
 
     els.preview.innerHTML = `
       <article class="plant-card ${soldOut ? "is-sold" : ""}" style="cursor:default;">
-        <div class="plant-thumb-wrap" style="${isPlaceholder ? "background:#ffffff; padding:14px;" : ""}">
+        <div class="plant-thumb-wrap" style="${isPlaceholder ? "background:#ffffff; padding:18px;" : ""}">
           <img src="${img}" alt="${escapeHtml(title)}" referrerpolicy="no-referrer" style="${isPlaceholder ? "object-fit:contain;" : ""}" />
-          <div class="plant-badges-top">
-            <div class="badge-group">
-              <span class="badge badge-cat">${escapeHtml(cat)}</span>
-              ${nonToxic ? '<span class="badge badge-pet">😺 Non-Toxic</span>' : ""}
-            </div>
-            ${soldOut ? '<span class="badge badge-sold">판매완료</span>' : ""}
-          </div>
+          ${nonToxic && !soldOut ? '<span class="plant-corner-flag">PET SAFE</span>' : ""}
         </div>
         <div class="plant-body">
           <h3 class="plant-title">${escapeHtml(title)}</h3>
-          <p class="plant-desc-short">${escapeHtml(desc)}</p>
-          <div class="plant-footer">
-            <span class="plant-price">${priceLabel}</span>
-            <span class="plant-diff">난이도 ${escapeHtml(diff)}${height ? " · " + escapeHtml(height) : ""}</span>
-          </div>
+          <p class="plant-price">${priceLabel}</p>
+          <p class="plant-sub-meta">${escapeHtml(cat)} · 난이도 ${escapeHtml(diff)}${height ? " · " + escapeHtml(height) : ""}</p>
         </div>
       </article>
     `;

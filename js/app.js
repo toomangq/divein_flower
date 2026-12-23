@@ -1,145 +1,214 @@
-// DIVE IN FLOWER — Main Storefront Controller
+// DIVE IN FLOWER — Minimal Gallery Storefront Controller (hoji.kr-inspired)
 
 (function () {
   const state = {
     plants: [],
-    season: "winter",
+    season: "summer",
     category: "All",
     difficulty: "all",
     search: "",
     hideSoldOut: false,
     sort: "default",
     visibleCount: 24,
-    reelIndex: 0,
-    reelPaused: false,
-    frames: 0
+    heroIndex: 0,
+    heroPaused: false,
+    splitIndex: 0
   };
 
-  const HERO_REEL_SLIDES = [
+  const HERO_SLIDES = [
     {
-      tag: "SCENE 01 · SIGNATURE BLUE",
+      sub: "ILGWANG, BUSAN · SIGNATURE BLUE",
       title: "Dive In Flower — 일광 블루 아크릴 오브제",
       image: "https://mblogthumb-phinf.pstatic.net/MjAyMzEwMTNfMjIg/MDAxNjk3MTg2MTMxMTk3.IFDXsMKzL4Jf_7II1UDmCdBXayDiSSlOgsIRxj3oHYcg.oRThOjKH49t_C3y4KxfseKp75UtbnYoQq52ykxmBmNog.JPEG.prahang/IMG_8617.JPG?type=w800"
     },
     {
-      tag: "SCENE 02 · COASTAL EXTERIOR",
+      sub: "COASTAL FLOWER & PLANT SHOP",
       title: "부산 기장 일광 해빛6로 61-10, 1층",
       image: "https://mblogthumb-phinf.pstatic.net/MjAyMzEwMTNfNzUg/MDAxNjk3MTg1NzI0NzQz.t5u9tPNKKk3lLvA8akiUhURZa3F4whqJd6moofnkpzog.St813mTvk7Acf8-wGOX1pKbDM1o7pTX8U20GgJ3ypNcg.JPEG.prahang/IMG_8464.JPG?type=w800"
     },
     {
-      tag: "SCENE 03 · BOTANICAL GALLERY",
+      sub: "BOTANICAL ARCHIVE",
       title: "노출 콘크리트와 코발트 블루가 만나는 식물 아틀리에",
       image: "https://mblogthumb-phinf.pstatic.net/MjAyMzEwMTNfNTQg/MDAxNjk3MTg2MDU1ODUx.pwr4bCtna3Iik0mgnquBe_9l3ElOUVIdJsrWVTvUTLYg.lzc4ENGyJVPxRNgoumg2ik86y1SlabNpF08o4Thxz9Ug.JPEG.prahang/IMG_8458.JPG?type=w800"
     },
     {
-      tag: "SCENE 04 · SEASONAL PLANT",
-      title: "포인세티아 · 아라우카리아 · 희귀 반려식물 컬렉션",
-      image: "https://lh3.googleusercontent.com/Jhb1HUv7n7IpSVAg7TCiTFrNU9HWysLrjvBLDjZD7S8EyVO6_VcfRWHfrk5BxGZlLV7jQLjryTT4P049b_SuwffxLgIazzrcGb1FwWb-LF4hNCWXl_t1=w800"
-    },
-    {
-      tag: "SCENE 05 · FLOWER & ART",
+      sub: "FLOWER · PLANT · ART",
       title: "선명한 계절 꽃과 작은 드로잉·포스터가 어우러진 공간",
       image: "https://mblogthumb-phinf.pstatic.net/MjAyMzEwMTNfMTI0/MDAxNjk3MTg3MTY3MjIz.ECCXYuHBhVJ9y5p9nJwk5K9x3F06AZVRuH_iqi0g-pwg.6TdfiaB1JeGogd9vZS0jXnnOXONuFwtwQOgRsS8ZSpUg.JPEG.prahang/IMG_8549.JPG?type=w800"
     }
   ];
 
-  // ---------- Season Control ----------
-  function applySeason(season, persist) {
+  const SEASON_EDITORIAL = {
+    spring: {
+      eyebrow: "Spring Curation",
+      title: "dive in spring special",
+      desc: "새순이 톡톡 돋아나는 계절. 햇살이 잘 드는 창가와 책상 위에 싱그러운 초록빛을 더해줄 봄 반려식물을 모았습니다."
+    },
+    summer: {
+      eyebrow: "Summer Curation",
+      title: "dive in summer special",
+      desc: "일광의 푸른 바다를 닮은 청량한 여름. 이국적인 잎선과 시원한 수형으로 공간에 생기를 채워줄 트로피컬 플랜트입니다."
+    },
+    autumn: {
+      eyebrow: "Autumn Curation",
+      title: "dive in autumn special",
+      desc: "깊어가는 가을의 빛결을 닮은 차분하고 고급스러운 수형. 공간의 여백을 하나의 오브제처럼 채워줄 식물들입니다."
+    },
+    winter: {
+      eyebrow: "Winter Curation",
+      title: "dive in winter special",
+      desc: "고요한 겨울밤을 따뜻하게 밝혀줄 포인세티아와 아라우카리아. 소중한 분을 위한 연말·겨울 선물로 추천합니다."
+    }
+  };
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ---------- Season Application ----------
+  function applySeason(season) {
     const valid = ["spring", "summer", "autumn", "winter"];
     const target = valid.includes(season) ? season : window.DiveInStore.getAutoSeason();
     state.season = target;
     document.documentElement.setAttribute("data-season", target);
 
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute("content", target === "winter" ? "#0b0d12" : "#ffffff");
+    }
+
     if (window.DiveInCinema) {
       window.DiveInCinema.setSeason(target);
     }
 
-    const cfg = window.DIVE_IN_SEASONS && window.DIVE_IN_SEASONS[target];
-    if (cfg) {
-      const tagEl = document.getElementById("hero-season-tagline");
-      const hudEl = document.getElementById("hud-season-label");
-      const marqueeEl = document.getElementById("marquee-season-text");
-      if (tagEl) tagEl.textContent = cfg.tagline;
-      if (hudEl) hudEl.textContent = cfg.nameKo;
-      if (marqueeEl) marqueeEl.textContent = cfg.label;
-    }
+    const ed = SEASON_EDITORIAL[target] || SEASON_EDITORIAL.summer;
+    const eyebrowEl = document.getElementById("split-eyebrow");
+    const titleEl = document.getElementById("split-title");
+    const descEl = document.getElementById("split-desc");
+    if (eyebrowEl) eyebrowEl.textContent = ed.eyebrow;
+    if (titleEl) titleEl.textContent = ed.title;
+    if (descEl) descEl.textContent = ed.desc;
 
-    document.querySelectorAll(".season-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.season === target);
-    });
-
-    if (persist) {
-      window.DiveInStore.setSeasonPref(target);
-    }
-    renderPlants();
+    updateSplitMedia();
   }
 
-  // ---------- Hero Cinema Reel & Timecode ----------
-  function initHeroReel() {
-    const stage = document.getElementById("cinema-stage");
-    const slidesHost = document.getElementById("reel-slides");
-    const capTag = document.getElementById("reel-caption-tag");
-    const capTitle = document.getElementById("reel-caption-title");
-    const timecodeEl = document.getElementById("cinema-timecode");
-    const pauseBtn = document.getElementById("reel-pause-btn");
-    const nextBtn = document.getElementById("reel-next-btn");
+  // ---------- Header Scroll Transparency & Scroll-to-Top ----------
+  function initScrollEffects() {
+    const header = document.getElementById("site-header");
+    const topBtn = document.getElementById("scroll-top-btn");
+
+    function onScroll() {
+      const y = window.scrollY || 0;
+      if (header) header.classList.toggle("is-scrolled", y > 40);
+      if (topBtn) topBtn.classList.toggle("visible", y > 480);
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    if (topBtn) {
+      topBtn.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+  }
+
+  // ---------- Full-Bleed Hero Banner ----------
+  function initHeroBanner() {
+    const banner = document.getElementById("home");
+    const slidesHost = document.getElementById("hero-slides");
+    const subEl = document.getElementById("hero-caption-sub");
+    const mainEl = document.getElementById("hero-caption-main");
+    const prevBtn = document.getElementById("hero-prev-btn");
+    const nextBtn = document.getElementById("hero-next-btn");
+    const pauseBtn = document.getElementById("hero-pause-btn");
 
     if (!slidesHost) return;
 
-    slidesHost.innerHTML = HERO_REEL_SLIDES.map((s, idx) => `
-      <div class="reel-slide ${idx === 0 ? "active" : ""}" data-idx="${idx}">
-        <img src="${s.image}" alt="${s.title}" referrerpolicy="no-referrer" />
+    slidesHost.innerHTML = HERO_SLIDES.map((s, idx) => `
+      <div class="hero-slide ${idx === 0 ? "active" : ""}">
+        <img src="${s.image}" alt="${escapeHtml(s.title)}" referrerpolicy="no-referrer" />
       </div>
     `).join("");
 
-    function showSlide(i) {
-      state.reelIndex = (i + HERO_REEL_SLIDES.length) % HERO_REEL_SLIDES.length;
-      slidesHost.querySelectorAll(".reel-slide").forEach((el, idx) => {
-        el.classList.toggle("active", idx === state.reelIndex);
+    function showHero(i) {
+      state.heroIndex = (i + HERO_SLIDES.length) % HERO_SLIDES.length;
+      slidesHost.querySelectorAll(".hero-slide").forEach((el, idx) => {
+        el.classList.toggle("active", idx === state.heroIndex);
       });
-      const cur = HERO_REEL_SLIDES[state.reelIndex];
-      if (capTag) capTag.textContent = cur.tag;
-      if (capTitle) capTitle.textContent = cur.title;
+      const cur = HERO_SLIDES[state.heroIndex];
+      if (subEl) subEl.textContent = cur.sub;
+      if (mainEl) mainEl.textContent = cur.title;
     }
 
-    showSlide(0);
+    showHero(0);
 
     setInterval(() => {
-      if (!state.reelPaused) {
-        showSlide(state.reelIndex + 1);
-      }
-    }, 5200);
+      if (!state.heroPaused) showHero(state.heroIndex + 1);
+    }, 5600);
 
-    // 24fps Cinema Timecode
-    setInterval(() => {
-      if (state.reelPaused) return;
-      state.frames += 1;
-      const f = state.frames % 24;
-      const totalSec = Math.floor(state.frames / 24);
-      const sec = totalSec % 60;
-      const min = Math.floor(totalSec / 60) % 60;
-      const pad = (n) => String(n).padStart(2, "0");
-      if (timecodeEl) {
-        timecodeEl.textContent = `00:${pad(min)}:${pad(sec)}:${pad(f)}`;
-      }
-    }, 1000 / 24);
-
+    if (prevBtn) prevBtn.addEventListener("click", () => showHero(state.heroIndex - 1));
+    if (nextBtn) nextBtn.addEventListener("click", () => showHero(state.heroIndex + 1));
     if (pauseBtn) {
       pauseBtn.addEventListener("click", () => {
-        state.reelPaused = !state.reelPaused;
-        stage.classList.toggle("paused", state.reelPaused);
-        if (window.DiveInCinema) window.DiveInCinema.setPaused(state.reelPaused);
-        pauseBtn.textContent = state.reelPaused ? "▶" : "❚❚";
-        pauseBtn.title = state.reelPaused ? "영상 모션 재생" : "영상 모션 일시정지";
+        state.heroPaused = !state.heroPaused;
+        banner.classList.toggle("paused", state.heroPaused);
+        if (window.DiveInCinema) window.DiveInCinema.setPaused(state.heroPaused);
+        pauseBtn.textContent = state.heroPaused ? "▶" : "❚❚";
       });
-    }
-
-    if (nextBtn) {
-      nextBtn.addEventListener("click", () => showSlide(state.reelIndex + 1));
     }
   }
 
-  // ---------- Plant Catalog Filtering & Rendering ----------
+  // ---------- Seasonal Split Carousel ----------
+  function getSeasonalPlants() {
+    const picked = state.plants.filter((p) => !p.soldOut && p.season === state.season);
+    return picked.length >= 3 ? picked : state.plants.filter((p) => !p.soldOut).slice(0, 6);
+  }
+
+  function updateSplitMedia() {
+    const imgEl = document.getElementById("split-media-img");
+    if (!imgEl || state.plants.length === 0) return;
+    const pool = getSeasonalPlants();
+    const cur = pool[state.splitIndex % pool.length];
+    if (!cur) return;
+    imgEl.src = cur.image;
+    imgEl.alt = cur.title;
+    imgEl.style.cursor = "pointer";
+    imgEl.onclick = () => openPlantModal(cur.id);
+  }
+
+  // ---------- Plant Card Markup (hoji.kr minimalist 3:4 card) ----------
+  function createPlantCardHTML(p) {
+    return `
+      <article class="plant-card ${p.soldOut ? "is-sold" : ""}" data-id="${p.id}">
+        <div class="plant-thumb-wrap">
+          <img src="${p.image}" alt="${escapeHtml(p.title)}" loading="lazy" referrerpolicy="no-referrer" />
+          ${p.nonToxic && !p.soldOut ? '<span class="plant-corner-flag">PET SAFE</span>' : ""}
+        </div>
+        <div class="plant-body">
+          <h3 class="plant-title">${escapeHtml(p.title)}</h3>
+          <p class="plant-price">${window.DiveInStore.formatPrice(p.price)}</p>
+        </div>
+      </article>
+    `;
+  }
+
+  // ---------- Render Our Favorite (8 curated plants) ----------
+  function renderFavorites() {
+    const host = document.getElementById("favorites-grid");
+    if (!host) return;
+    const favs = state.plants.filter((p) => !p.soldOut && p.price > 0).slice(0, 8);
+    host.innerHTML = favs.map(createPlantCardHTML).join("");
+    host.querySelectorAll(".plant-card").forEach((card) => {
+      card.addEventListener("click", () => openPlantModal(card.dataset.id));
+    });
+  }
+
+  // ---------- Filter & Render Plant Archive ----------
   function getFilteredPlants() {
     let list = state.plants.slice();
 
@@ -185,11 +254,8 @@
     const countEl = document.getElementById("catalog-count");
     const loadMoreBtn = document.getElementById("load-more-btn");
     const showAllBtn = document.getElementById("show-all-btn");
-    const totalStat = document.getElementById("stat-total-plants");
 
     if (!grid) return;
-
-    if (totalStat) totalStat.textContent = `${state.plants.length}+`;
 
     const filtered = getFilteredPlants();
     const visible = filtered.slice(0, state.visibleCount);
@@ -200,38 +266,12 @@
 
     if (filtered.length === 0) {
       grid.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align:center; padding:64px 20px; color:var(--text-soft); border:1px dashed var(--border-glass); border-radius:20px;">
+        <div style="grid-column: 1 / -1; text-align:center; padding:64px 20px; color:var(--ink-muted); border:1px solid var(--border-hairline);">
           조건에 맞는 식물이 없습니다. 검색어나 필터를 변경해 보세요.
         </div>
       `;
     } else {
-      grid.innerHTML = visible.map((p) => {
-        const isSeasonPick = p.season === state.season;
-        return `
-          <article class="plant-card ${p.soldOut ? "is-sold" : ""}" data-id="${p.id}">
-            <div class="plant-thumb-wrap">
-              <img src="${p.image}" alt="${escapeHtml(p.title)}" loading="lazy" referrerpolicy="no-referrer" />
-              <div class="plant-badges-top">
-                <div class="badge-group">
-                  <span class="badge badge-cat">${escapeHtml(p.category || "플랜트")}</span>
-                  ${p.nonToxic ? '<span class="badge badge-pet">😺 Non-Toxic</span>' : ""}
-                  ${isSeasonPick ? '<span class="badge badge-season-pick">✦ 계절추천</span>' : ""}
-                </div>
-                ${p.soldOut ? '<span class="badge badge-sold">판매완료</span>' : ""}
-              </div>
-            </div>
-            <div class="plant-body">
-              <h3 class="plant-title">${escapeHtml(p.title)}</h3>
-              <p class="plant-desc-short">${escapeHtml(p.description || "")}</p>
-              <div class="plant-footer">
-                <span class="plant-price">${window.DiveInStore.formatPrice(p.price)}</span>
-                <span class="plant-diff">난이도 ${escapeHtml(p.difficulty || "하")}${p.height ? " · " + escapeHtml(p.height) : ""}</span>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join("");
-
+      grid.innerHTML = visible.map(createPlantCardHTML).join("");
       grid.querySelectorAll(".plant-card").forEach((card) => {
         card.addEventListener("click", () => openPlantModal(card.dataset.id));
       });
@@ -240,11 +280,48 @@
     const hasMore = visible.length < filtered.length;
     if (loadMoreBtn) {
       loadMoreBtn.style.display = hasMore ? "inline-flex" : "none";
-      loadMoreBtn.textContent = `더보기 (${visible.length} / ${filtered.length})`;
+      loadMoreBtn.textContent = `더보기 (${visible.length} / ${filtered.length}) →`;
     }
     if (showAllBtn) {
       showAllBtn.style.display = hasMore ? "inline-flex" : "none";
     }
+  }
+
+  function jumpToArchiveFilter({ category, difficulty }) {
+    if (category) {
+      state.category = category;
+      document.querySelectorAll(".cat-tab").forEach((t) => {
+        t.classList.toggle("active", t.dataset.cat === category);
+      });
+    } else {
+      state.category = "All";
+      document.querySelectorAll(".cat-tab").forEach((t) => {
+        t.classList.toggle("active", t.dataset.cat === "All");
+      });
+    }
+
+    const diffSel = document.getElementById("filter-difficulty");
+    state.difficulty = difficulty || "all";
+    if (diffSel) diffSel.value = state.difficulty;
+
+    state.visibleCount = 24;
+    renderPlants();
+    document.getElementById("plants").scrollIntoView({ behavior: "smooth" });
+  }
+
+  // ---------- Studio Gallery Strip ----------
+  function renderStudioStrip() {
+    const host = document.getElementById("studio-strip-grid");
+    if (!host || !window.DIVE_IN_SHOP_GALLERY) return;
+
+    host.innerHTML = window.DIVE_IN_SHOP_GALLERY.map((item) => `
+      <figure class="studio-strip-card">
+        <div class="studio-strip-thumb">
+          <img src="${item.image}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" />
+        </div>
+        <figcaption class="studio-strip-cap">${escapeHtml(item.title)}</figcaption>
+      </figure>
+    `).join("");
   }
 
   // ---------- Plant Detail Modal ----------
@@ -261,71 +338,56 @@
     document.getElementById("modal-spec-cat").textContent = plant.category || "반려식물";
     document.getElementById("modal-spec-diff").textContent = "난이도 " + (plant.difficulty || "하");
     document.getElementById("modal-spec-height").textContent = plant.height || "매장 문의";
-    document.getElementById("modal-spec-pet").textContent = plant.nonToxic ? "😺 반려동물 안전 (Non-Toxic)" : "일반 관엽/식물";
+    document.getElementById("modal-spec-pet").textContent = plant.nonToxic ? "Pet Friendly (Non-Toxic)" : "일반 관엽/식물";
 
     const tagsHost = document.getElementById("modal-tags");
-    tagsHost.innerHTML = (plant.tags || []).map((t) => `<span class="badge badge-cat">#${escapeHtml(t)}</span>`).join("");
-
-    const reserveBtn = document.getElementById("modal-reserve-btn");
-    reserveBtn.disabled = false;
-    reserveBtn.textContent = plant.soldOut ? "재입고 · 매장 문의 안내 보기" : "이 식물 예약 · 문의 안내 보기";
-    reserveBtn.onclick = () => {
-      closePlantModal();
-      document.getElementById("contact").scrollIntoView({ behavior: "smooth" });
-    };
+    tagsHost.innerHTML = (plant.tags || []).map((t) => `<span class="modal-tag">#${escapeHtml(t)}</span>`).join("");
 
     backdrop.classList.add("open");
     document.body.style.overflow = "hidden";
   }
 
   function closePlantModal() {
-    const backdrop = document.getElementById("plant-modal");
-    backdrop.classList.remove("open");
+    document.getElementById("plant-modal").classList.remove("open");
     document.body.style.overflow = "";
   }
 
-  // ---------- Shop Gallery (Naver Blog Reference) ----------
-  function renderShopGallery() {
-    const host = document.getElementById("shop-gallery-grid");
-    if (!host || !window.DIVE_IN_SHOP_GALLERY) return;
-
-    host.innerHTML = window.DIVE_IN_SHOP_GALLERY.map((item, idx) => `
-      <figure class="shop-photo-card" data-gallery-idx="${idx}" style="margin:0;">
-        <img src="${item.image}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" />
-        <figcaption class="shop-photo-overlay">
-          <span class="shop-photo-tag">${escapeHtml(item.tag)}</span>
-          <h4 class="shop-photo-title">${escapeHtml(item.title)}</h4>
-          <p class="shop-photo-cap">${escapeHtml(item.caption)}</p>
-        </figcaption>
-      </figure>
-    `).join("");
-  }
-
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  // ---------- Events & Init ----------
+  // ---------- Init ----------
   async function init() {
-    initHeroReel();
-    renderShopGallery();
+    initScrollEffects();
+    initHeroBanner();
+    renderStudioStrip();
 
-    // Load plants (Server API or localStorage or 54 defaults)
     const { plants } = await window.DiveInStore.loadPlants();
     state.plants = plants;
 
-    // Apply admin-configured season preference (from server or localStorage) or auto-detect current month
     const pref = await window.DiveInStore.loadSeasonPref();
     const initialSeason = pref === "auto" ? window.DiveInStore.getAutoSeason() : pref;
-    applySeason(initialSeason, false);
+    applySeason(initialSeason);
 
-    // Mobile filter drawer toggle
+    renderFavorites();
+    renderPlants();
+
+    // Header search icon opens filter panel & focuses search input
+    const headerSearchBtn = document.getElementById("header-search-btn");
     const mobileFilterBtn = document.getElementById("mobile-filter-toggle");
     const filterPanel = document.getElementById("plant-filter-panel");
+    const searchInput = document.getElementById("plant-search");
+
+    if (headerSearchBtn) {
+      headerSearchBtn.addEventListener("click", () => {
+        if (filterPanel && !filterPanel.classList.contains("is-open")) {
+          filterPanel.classList.add("is-open");
+          if (mobileFilterBtn) {
+            mobileFilterBtn.setAttribute("aria-expanded", "true");
+            mobileFilterBtn.textContent = "✕ 검색 · 필터 닫기";
+          }
+        }
+        document.getElementById("plants").scrollIntoView({ behavior: "smooth" });
+        if (searchInput) setTimeout(() => searchInput.focus(), 420);
+      });
+    }
+
     if (mobileFilterBtn && filterPanel) {
       mobileFilterBtn.addEventListener("click", () => {
         const isOpen = filterPanel.classList.toggle("is-open");
@@ -333,6 +395,38 @@
         mobileFilterBtn.textContent = isOpen ? "✕ 검색 · 필터 닫기" : "🔍 검색 · 필터 열기";
       });
     }
+
+    // Split carousel controls
+    const splitPrev = document.getElementById("split-prev-btn");
+    const splitNext = document.getElementById("split-next-btn");
+    const splitCta = document.getElementById("split-cta-btn");
+    if (splitPrev) {
+      splitPrev.addEventListener("click", () => {
+        const len = getSeasonalPlants().length || 1;
+        state.splitIndex = (state.splitIndex - 1 + len) % len;
+        updateSplitMedia();
+      });
+    }
+    if (splitNext) {
+      splitNext.addEventListener("click", () => {
+        const len = getSeasonalPlants().length || 1;
+        state.splitIndex = (state.splitIndex + 1) % len;
+        updateSplitMedia();
+      });
+    }
+    if (splitCta) {
+      splitCta.addEventListener("click", () => jumpToArchiveFilter({ category: "SeasonPick" }));
+    }
+
+    // Collection editorial jump links
+    document.querySelectorAll(".collection-jump").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        jumpToArchiveFilter({
+          category: btn.dataset.jumpCat || "All",
+          difficulty: btn.dataset.jumpDiff || "all"
+        });
+      });
+    });
 
     // Category tabs
     document.querySelectorAll(".cat-tab").forEach((tab) => {
@@ -345,8 +439,6 @@
       });
     });
 
-    // Search / Filters
-    const searchInput = document.getElementById("plant-search");
     if (searchInput) {
       searchInput.addEventListener("input", (e) => {
         state.search = e.target.value;
@@ -395,7 +487,7 @@
       });
     }
 
-    // Modal Close
+    // Modal close
     const modalBackdrop = document.getElementById("plant-modal");
     document.getElementById("modal-close-btn").addEventListener("click", closePlantModal);
     modalBackdrop.addEventListener("click", (e) => {
@@ -404,19 +496,6 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closePlantModal();
     });
-
-    // Contact form
-    const contactForm = document.getElementById("contact-form");
-    if (contactForm) {
-      contactForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const toast = document.getElementById("contact-toast");
-        toast.textContent = "문의가 정상적으로 접수되었습니다. 다이브인플라워에서 신속히 회신드리겠습니다!";
-        toast.classList.add("show");
-        contactForm.reset();
-        setTimeout(() => toast.classList.remove("show"), 5500);
-      });
-    }
   }
 
   document.addEventListener("DOMContentLoaded", init);
