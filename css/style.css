@@ -128,9 +128,15 @@ a { color: inherit; }
   right: 0;
   z-index: 50;
   height: var(--header-height);
-  background: transparent;
+  background: var(--bg-header-scroll);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-soft);
   transition: background-color 0.3s ease, border-color 0.3s ease;
-  border-bottom: 1px solid transparent;
+}
+
+.page-top-section {
+  padding-top: calc(var(--header-height) + 48px) !important;
 }
 
 .site-header.is-scrolled {
@@ -1350,7 +1356,11 @@ a { color: inherit; }
   .modal-media { min-height: 250px; max-height: 320px; }
   .modal-content { padding: 22px 18px 28px; }
 
-  /* Floating Mobile Bottom Tab Bar (6 items including Instagram) */
+  .page-top-section {
+    padding-top: calc(var(--header-height) + 28px) !important;
+  }
+
+  /* Floating Mobile Bottom Tab Bar (5 items including Instagram) */
   .mobile-bottom-nav {
     position: fixed;
     left: 10px;
@@ -1358,7 +1368,7 @@ a { color: inherit; }
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     z-index: 60;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 2px;
     padding: 7px 5px;
     border-radius: 14px;
