@@ -539,6 +539,12 @@ a { color: inherit; }
   border-bottom: 1px solid var(--border-hairline);
 }
 
+.split-feature-band.page-top-split {
+  margin-top: 0;
+  padding-top: var(--header-height);
+  border-top: none;
+}
+
 .split-feature-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
