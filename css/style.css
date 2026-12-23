@@ -1297,8 +1297,29 @@ a { color: inherit; }
   .modal-media { min-height: 250px; max-height: 320px; }
   .modal-content { padding: 22px 18px 28px; }
 
+  .top-sections-flow {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-sections-flow #seasonal-split {
+    order: -1;
+    margin-top: 0;
+    padding-top: var(--header-height);
+    border-top: none;
+  }
+
+  .top-sections-flow #seasonal-split .split-feature-copy {
+    padding: 32px 0 28px;
+  }
+
+  .top-sections-flow #seasonal-split .split-feature-media {
+    min-height: 340px;
+    aspect-ratio: 4 / 4.2;
+  }
+
   .page-top-section {
-    padding-top: calc(var(--header-height) + 28px) !important;
+    padding-top: 44px !important;
   }
 
   /* Floating Mobile Bottom Tab Bar (5 items including Instagram) */
