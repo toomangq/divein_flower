@@ -181,11 +181,15 @@
     imgEl.onclick = () => openPlantModal(cur.id);
   }
 
+  function normalizeImageUrl(url) {
+    return String(url || "").replace("/diveinflower/600/", "/diveinflower/");
+  }
+
   function getPlantImages(p) {
     if (Array.isArray(p.images) && p.images.length > 0) {
-      return p.images.filter(Boolean).slice(0, 4);
+      return p.images.filter(Boolean).map(normalizeImageUrl).slice(0, 4);
     }
-    return p.image ? [p.image] : [];
+    return p.image ? [normalizeImageUrl(p.image)] : [];
   }
 
   // ---------- Plant Card Markup (hoji.kr minimalist 3:4 card) ----------

@@ -84,7 +84,7 @@ window.DEFAULT_PLANTS = [
     season: "all",
     description: "깊고 선명한 초록빛 잎과 개성 넘치는 독특한 수형이 매력적인 플로리다 뷰티 그린은 공간에 싱그러운 에너지를 채워주는 관엽식물입니다. 식물을 처음 키우는 분들도 풍성하게 자라는 기쁨을 쉽게 누릴 수 있습니다. 오늘, 어디에 두어도 감각적인 포인트가 되어줄 플로리다 뷰티 그린으로 나만의 플랜테리어를 완성해 보세요!",
     image: "https://storage.googleapis.com/cr-resource/image/c3f07ef705f06c91a06ced220fb8f183/diveinflower/f65e9d6437881278595fa17f6e0b0776.jpg",
-    images: ["https://storage.googleapis.com/cr-resource/image/c3f07ef705f06c91a06ced220fb8f183/diveinflower/600/f65e9d6437881278595fa17f6e0b0776.jpg","https://storage.googleapis.com/cr-resource/image/c3f07ef705f06c91a06ced220fb8f183/diveinflower/600/b102330738a2ed7259fe437d19ddd573.jpg"]
+    images: ["https://storage.googleapis.com/cr-resource/image/c3f07ef705f06c91a06ced220fb8f183/diveinflower/f65e9d6437881278595fa17f6e0b0776.jpg","https://storage.googleapis.com/cr-resource/image/c3f07ef705f06c91a06ced220fb8f183/diveinflower/b102330738a2ed7259fe437d19ddd573.jpg"]
   },
   {
     id: "6395646",
