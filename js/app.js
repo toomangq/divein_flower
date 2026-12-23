@@ -181,12 +181,23 @@
     imgEl.onclick = () => openPlantModal(cur.id);
   }
 
+  function getPlantImages(p) {
+    if (Array.isArray(p.images) && p.images.length > 0) {
+      return p.images.filter(Boolean).slice(0, 4);
+    }
+    return p.image ? [p.image] : [];
+  }
+
   // ---------- Plant Card Markup (hoji.kr minimalist 3:4 card) ----------
   function createPlantCardHTML(p) {
+    const imgs = getPlantImages(p);
+    const primary = imgs[0] || "";
+    const secondary = imgs[1] || "";
     return `
       <article class="plant-card ${p.soldOut ? "is-sold" : ""}" data-id="${p.id}">
         <div class="plant-thumb-wrap">
-          <img src="${p.image}" alt="${escapeHtml(p.title)}" loading="lazy" referrerpolicy="no-referrer" />
+          <img src="${primary}" alt="${escapeHtml(p.title)}" loading="lazy" referrerpolicy="no-referrer" />
+          ${secondary ? `<img class="thumb-secondary" src="${secondary}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : ""}
           ${p.nonToxic && !p.soldOut ? '<span class="plant-corner-flag">PET SAFE</span>' : ""}
         </div>
         <div class="plant-body">
@@ -324,14 +335,58 @@
     `).join("");
   }
 
-  // ---------- Plant Detail Modal ----------
+  // ---------- Plant Detail Modal (Multi-Photo Gallery up to 4) ----------
+  let modalImages = [];
+  let modalImgIndex = 0;
+
+  function updateModalPhoto(idx) {
+    if (modalImages.length === 0) return;
+    modalImgIndex = (idx + modalImages.length) % modalImages.length;
+    const imgEl = document.getElementById("modal-img");
+    const counterEl = document.getElementById("modal-img-counter");
+    imgEl.src = modalImages[modalImgIndex];
+    if (counterEl) {
+      counterEl.textContent = `${modalImgIndex + 1} / ${modalImages.length}`;
+    }
+    document.querySelectorAll("#modal-thumbs .modal-thumb-btn").forEach((btn, i) => {
+      btn.classList.toggle("active", i === modalImgIndex);
+    });
+  }
+
   function openPlantModal(id) {
     const plant = state.plants.find((p) => String(p.id) === String(id));
     if (!plant) return;
 
     const backdrop = document.getElementById("plant-modal");
-    document.getElementById("modal-img").src = plant.image;
+    modalImages = getPlantImages(plant);
+    modalImgIndex = 0;
+
+    const hasMultiple = modalImages.length > 1;
+    const prevBtn = document.getElementById("modal-img-prev");
+    const nextBtn = document.getElementById("modal-img-next");
+    const counterEl = document.getElementById("modal-img-counter");
+    const thumbsHost = document.getElementById("modal-thumbs");
+
+    if (prevBtn) prevBtn.style.display = hasMultiple ? "grid" : "none";
+    if (nextBtn) nextBtn.style.display = hasMultiple ? "grid" : "none";
+    if (counterEl) counterEl.style.display = hasMultiple ? "block" : "none";
+    if (thumbsHost) {
+      thumbsHost.style.display = hasMultiple ? "grid" : "none";
+      thumbsHost.innerHTML = hasMultiple
+        ? modalImages.map((src, i) => `
+            <button type="button" class="modal-thumb-btn ${i === 0 ? "active" : ""}" data-thumb-idx="${i}">
+              <img src="${src}" alt="${escapeHtml(plant.title)} ${i + 1}" referrerpolicy="no-referrer" />
+            </button>
+          `).join("")
+        : "";
+      thumbsHost.querySelectorAll(".modal-thumb-btn").forEach((btn) => {
+        btn.addEventListener("click", () => updateModalPhoto(Number(btn.dataset.thumbIdx)));
+      });
+    }
+
     document.getElementById("modal-img").alt = plant.title;
+    updateModalPhoto(0);
+
     document.getElementById("modal-title").textContent = plant.title + (plant.soldOut ? " [판매완료]" : "");
     document.getElementById("modal-price").textContent = window.DiveInStore.formatPrice(plant.price);
     document.getElementById("modal-desc").textContent = plant.description || "";
@@ -487,9 +542,13 @@
       });
     }
 
-    // Modal close
+    // Modal close & multi-photo nav
     const modalBackdrop = document.getElementById("plant-modal");
     document.getElementById("modal-close-btn").addEventListener("click", closePlantModal);
+    const modalPrev = document.getElementById("modal-img-prev");
+    const modalNext = document.getElementById("modal-img-next");
+    if (modalPrev) modalPrev.addEventListener("click", () => updateModalPhoto(modalImgIndex - 1));
+    if (modalNext) modalNext.addEventListener("click", () => updateModalPhoto(modalImgIndex + 1));
     modalBackdrop.addEventListener("click", (e) => {
       if (e.target === modalBackdrop) closePlantModal();
     });

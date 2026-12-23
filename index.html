@@ -281,7 +281,13 @@
     <div class="modal-sheet">
       <button id="modal-close-btn" class="modal-close" aria-label="닫기">✕</button>
       <div class="modal-media">
-        <img id="modal-img" src="" alt="" referrerpolicy="no-referrer" />
+        <div class="modal-main-stage">
+          <img id="modal-img" src="" alt="" referrerpolicy="no-referrer" />
+          <button id="modal-img-prev" class="modal-img-nav prev" type="button" aria-label="이전 사진" style="display:none;">‹</button>
+          <button id="modal-img-next" class="modal-img-nav next" type="button" aria-label="다음 사진" style="display:none;">›</button>
+          <span id="modal-img-counter" class="modal-img-counter" style="display:none;">1 / 1</span>
+        </div>
+        <div id="modal-thumbs" class="modal-thumbs" style="display:none;"></div>
       </div>
       <div class="modal-content">
         <div id="modal-tags" class="modal-tags-row"></div>

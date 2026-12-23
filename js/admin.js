@@ -3,6 +3,8 @@
 (function () {
   let plants = [];
   let searchQuery = "";
+  let currentImages = [];
+  const MAX_IMAGES = 4;
 
   const els = {
     form: document.getElementById("plant-form"),
@@ -12,6 +14,9 @@
     submitBtn: document.getElementById("submit-plant-btn"),
     dropZone: document.getElementById("drop-zone"),
     photoFile: document.getElementById("photo-file"),
+    photoSlots: document.getElementById("photo-slots"),
+    imageUrlAdd: document.getElementById("f-image-url-add"),
+    addUrlBtn: document.getElementById("add-url-btn"),
     image: document.getElementById("f-image"),
     title: document.getElementById("f-title"),
     price: document.getElementById("f-price"),
@@ -78,15 +83,74 @@
     });
   }
 
-  async function handleFile(file) {
-    if (!file || !file.type.startsWith("image/")) return;
-    showToast("사진을 최적화하여 업로드하는 중...");
+  function renderPhotoSlots() {
+    els.image.value = currentImages[0] || "";
+    const slots = [];
+    for (let i = 0; i < MAX_IMAGES; i++) {
+      const url = currentImages[i];
+      if (url) {
+        slots.push(`
+          <div class="photo-slot">
+            <img src="${url}" alt="사진 ${i + 1}" referrerpolicy="no-referrer" />
+            ${i === 0 ? '<span class="photo-slot-badge">대표</span>' : ""}
+            <div class="photo-slot-tools">
+              ${i > 0 ? `<button type="button" class="slot-btn" data-slot-main="${i}" title="대표 사진으로">대표로</button>` : "<span></span>"}
+              <button type="button" class="slot-btn" data-slot-del="${i}" title="삭제">✕</button>
+            </div>
+          </div>
+        `);
+      } else {
+        slots.push(`<div class="photo-slot">${i + 1} / ${MAX_IMAGES}</div>`);
+      }
+    }
+    els.photoSlots.innerHTML = slots.join("");
+
+    els.photoSlots.querySelectorAll("[data-slot-main]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.slotMain);
+        const [picked] = currentImages.splice(idx, 1);
+        currentImages.unshift(picked);
+        renderPhotoSlots();
+        renderPreview();
+      });
+    });
+
+    els.photoSlots.querySelectorAll("[data-slot-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.slotDel);
+        currentImages.splice(idx, 1);
+        renderPhotoSlots();
+        renderPreview();
+      });
+    });
+  }
+
+  async function handleFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith("image/"));
+    if (files.length === 0) return;
+
+    const remaining = MAX_IMAGES - currentImages.length;
+    if (remaining <= 0) {
+      showToast(`사진은 최대 ${MAX_IMAGES}장까지 등록할 수 있습니다.`);
+      return;
+    }
+
+    const toProcess = files.slice(0, remaining);
+    if (files.length > remaining) {
+      showToast(`최대 ${MAX_IMAGES}장까지만 등록되어 ${remaining}장만 추가됩니다.`);
+    } else {
+      showToast(`사진 ${toProcess.length}장을 최적화하여 업로드하는 중...`);
+    }
+
     try {
-      const dataUrl = await resizeImageToDataUrl(file, 1000);
-      const uploadedUrl = await window.DiveInStore.uploadImage(dataUrl, file.name);
-      els.image.value = uploadedUrl;
+      for (const file of toProcess) {
+        const dataUrl = await resizeImageToDataUrl(file, 1000);
+        const uploadedUrl = await window.DiveInStore.uploadImage(dataUrl, file.name);
+        currentImages.push(uploadedUrl);
+      }
+      renderPhotoSlots();
       renderPreview();
-      showToast("사진이 준비되었습니다!");
+      showToast(`사진 업로드 완료! (현재 ${currentImages.length} / ${MAX_IMAGES}장)`);
     } catch (err) {
       showToast("이미지 처리 중 오류가 발생했습니다.");
     }
@@ -102,9 +166,10 @@
     const nonToxic = els.nonToxic.checked;
     const soldOut = els.soldOut.checked;
     const desc = els.desc.value.trim() || "식물의 특징과 관리 팁을 입력하면 여기에 실시간으로 미리보기가 표시됩니다.";
-    const imgUrl = els.image.value.trim();
+    const imgUrl = currentImages[0] || "";
     const isPlaceholder = !imgUrl;
     const img = imgUrl || "assets/logo-clean.png";
+    const photoCountLabel = currentImages.length > 1 ? ` · 사진 ${currentImages.length}장` : "";
 
     els.preview.innerHTML = `
       <article class="plant-card ${soldOut ? "is-sold" : ""}" style="cursor:default;">
@@ -115,7 +180,7 @@
         <div class="plant-body">
           <h3 class="plant-title">${escapeHtml(title)}</h3>
           <p class="plant-price">${priceLabel}</p>
-          <p class="plant-sub-meta">${escapeHtml(cat)} · 난이도 ${escapeHtml(diff)}${height ? " · " + escapeHtml(height) : ""}</p>
+          <p class="plant-sub-meta">${escapeHtml(cat)} · 난이도 ${escapeHtml(diff)}${height ? " · " + escapeHtml(height) : ""}${photoCountLabel}</p>
         </div>
       </article>
     `;
@@ -186,7 +251,10 @@
       els.nonToxic.checked = !!p.nonToxic;
       els.soldOut.checked = !!p.soldOut;
       els.desc.value = p.description || "";
-      els.image.value = p.image || "";
+      currentImages = Array.isArray(p.images) && p.images.length > 0
+        ? p.images.slice(0, MAX_IMAGES)
+        : (p.image ? [p.image] : []);
+      renderPhotoSlots();
 
       els.modeTitle.textContent = `✎ 게시물 수정 중: ${p.title}`;
       els.submitBtn.textContent = "✦ 수정 내용 저장하기";
@@ -203,6 +271,8 @@
   function resetForm() {
     els.form.reset();
     els.editId.value = "";
+    currentImages = [];
+    renderPhotoSlots();
     els.modeTitle.textContent = "✦ 새 식물 게시물 올리기";
     els.submitBtn.textContent = "✦ 게시물 등록하고 홈페이지에 바로 반영하기";
     els.cancelEdit.style.display = "none";
@@ -401,6 +471,7 @@
       : "기본 카탈로그 / 브라우저 저장소 모드";
 
     renderList();
+    renderPhotoSlots();
     renderPreview();
 
     // Live preview bindings
@@ -408,9 +479,12 @@
       els.form.addEventListener(evt, renderPreview);
     });
 
-    // Dropzone & file input
+    // Dropzone & multi-file input
     els.photoFile.addEventListener("change", (e) => {
-      if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+      if (e.target.files && e.target.files.length > 0) {
+        handleFiles(e.target.files);
+        e.target.value = "";
+      }
     });
     els.dropZone.addEventListener("dragover", (e) => {
       e.preventDefault();
@@ -420,12 +494,38 @@
     els.dropZone.addEventListener("drop", (e) => {
       e.preventDefault();
       els.dropZone.classList.remove("dragover");
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
     });
+
+    // Add photo by URL button
+    if (els.addUrlBtn && els.imageUrlAdd) {
+      els.addUrlBtn.addEventListener("click", () => {
+        const url = els.imageUrlAdd.value.trim();
+        if (!url) return;
+        if (currentImages.length >= MAX_IMAGES) {
+          showToast(`사진은 최대 ${MAX_IMAGES}장까지 등록할 수 있습니다.`);
+          return;
+        }
+        currentImages.push(url);
+        els.imageUrlAdd.value = "";
+        renderPhotoSlots();
+        renderPreview();
+      });
+    }
 
     // Submit create or edit
     els.form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (currentImages.length === 0) {
+        const pendingUrl = els.imageUrlAdd ? els.imageUrlAdd.value.trim() : "";
+        if (pendingUrl) {
+          currentImages.push(pendingUrl);
+          els.imageUrlAdd.value = "";
+        } else {
+          showToast("식물 사진을 최소 1장 이상 등록해 주세요.");
+          return;
+        }
+      }
       const id = els.editId.value || String(Date.now());
       const entry = {
         id,
@@ -440,7 +540,8 @@
         nonToxic: els.nonToxic.checked,
         soldOut: els.soldOut.checked,
         description: els.desc.value.trim(),
-        image: els.image.value.trim()
+        image: currentImages[0],
+        images: currentImages.slice(0, MAX_IMAGES)
       };
 
       const existingIdx = plants.findIndex((p) => String(p.id) === String(id));

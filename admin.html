@@ -232,6 +232,62 @@
       background: var(--brand-blue-soft);
     }
     .drop-zone input { display: none; }
+    .photo-slots {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .photo-slot {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-page);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: var(--ink-subtle);
+      font-size: 11px;
+    }
+    .photo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-slot-badge {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: var(--brand-blue);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 5px;
+    }
+    .photo-slot-tools {
+      position: absolute;
+      bottom: 4px;
+      left: 4px;
+      right: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 3px;
+    }
+    .slot-btn {
+      border: none;
+      background: rgba(17, 17, 17, 0.78);
+      color: #ffffff;
+      font-size: 10px;
+      padding: 3px 5px;
+      cursor: pointer;
+    }
+    .slot-btn:hover { background: var(--brand-blue); }
+    .url-add-row {
+      display: flex;
+      gap: 6px;
+    }
+    .url-add-row input { flex: 1; }
     .preview-stage {
       max-width: 260px;
       margin: 0 auto;
@@ -423,17 +479,22 @@
               <input id="edit-id" type="hidden" />
 
               <div class="field full">
-                <label>식물 사진 업로드 (드래그 앤 드롭 또는 클릭)</label>
+                <label>식물 사진 업로드 (최대 4장 · 첫 번째 사진이 대표 이미지)</label>
                 <label id="drop-zone" class="drop-zone">
-                  <input id="photo-file" type="file" accept="image/*" />
-                  <div style="font-size:0.9rem; font-weight:700; color:var(--ink-primary);">📷 사진 파일 선택 또는 여기로 드래그</div>
-                  <div style="font-size:0.78rem; color:var(--ink-muted); margin-top:4px;">자동 최적화되어 바로 미리보기 및 게시물에 반영됩니다.</div>
+                  <input id="photo-file" type="file" accept="image/*" multiple />
+                  <div style="font-size:0.9rem; font-weight:700; color:var(--ink-primary);">📷 사진 파일 선택 또는 드래그 (최대 4장)</div>
+                  <div style="font-size:0.78rem; color:var(--ink-muted); margin-top:4px;">여러 장을 한 번에 선택하거나 추가로 올릴 수 있습니다.</div>
                 </label>
+                <div id="photo-slots" class="photo-slots"></div>
               </div>
 
               <div class="field full">
-                <label for="f-image">또는 이미지 URL 직접 입력 *</label>
-                <input id="f-image" type="url" required placeholder="https://... (파일 업로드 시 자동 입력됩니다)" />
+                <label for="f-image-url-add">또는 이미지 URL로 추가 (최대 4장)</label>
+                <div class="url-add-row">
+                  <input id="f-image-url-add" type="url" placeholder="https://... 입력 후 추가 버튼 클릭" />
+                  <button id="add-url-btn" class="mini-btn" type="button" style="white-space:nowrap; padding:0 14px;">+ URL 추가</button>
+                </div>
+                <input id="f-image" type="hidden" />
               </div>
 
               <div class="field">

@@ -412,7 +412,17 @@ a { color: inherit; }
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.65s var(--ease), opacity 0.3s ease;
+  transition: transform 0.65s var(--ease), opacity 0.35s ease;
+}
+
+.plant-thumb-wrap img.thumb-secondary {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.plant-card:hover .plant-thumb-wrap img.thumb-secondary {
+  opacity: 1;
 }
 
 .plant-card:hover .plant-thumb-wrap img {
@@ -1034,10 +1044,82 @@ a { color: inherit; }
 
 .modal-media {
   background: var(--bg-photo);
-  min-height: 420px;
+  display: flex;
+  flex-direction: column;
 }
 
-.modal-media img {
+.modal-main-stage {
+  position: relative;
+  flex: 1;
+  min-height: 400px;
+  background: var(--bg-photo);
+  overflow: hidden;
+}
+
+.modal-main-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.modal-img-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: rgba(17, 17, 17, 0.42);
+  color: #ffffff;
+  font-size: 16px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.modal-img-nav.prev { left: 10px; }
+.modal-img-nav.next { right: 10px; }
+.modal-img-nav:hover { background: rgba(17, 17, 17, 0.72); }
+
+.modal-img-counter {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  background: rgba(17, 17, 17, 0.62);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 3px 8px;
+}
+
+.modal-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 8px;
+  background: var(--bg-page);
+  border-top: 1px solid var(--border-soft);
+}
+
+.modal-thumb-btn {
+  padding: 0;
+  border: 1.5px solid transparent;
+  background: var(--bg-photo);
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.62;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+
+.modal-thumb-btn.active,
+.modal-thumb-btn:hover {
+  opacity: 1;
+  border-color: var(--brand-blue);
+}
+
+.modal-thumb-btn img {
   width: 100%;
   height: 100%;
   object-fit: cover;
