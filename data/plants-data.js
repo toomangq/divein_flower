@@ -1022,9 +1022,21 @@ window.DiveInStore = (function () {
   const STORAGE_KEY = "diveinflower_plants_v3";
   const SEASON_KEY = "diveinflower_season_pref_v1";
 
-  async function loadPlants() {
+  function getCachedPlantsSync() {
     try {
-      const res = await fetch("/api/plants", { cache: "no-store" });
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (_) {}
+    return JSON.parse(JSON.stringify(window.DEFAULT_PLANTS));
+  }
+
+  async function loadPlants(forceFresh = false) {
+    try {
+      const url = forceFresh ? `/api/plants?fresh=${Date.now()}` : "/api/plants";
+      const res = await fetch(url, forceFresh ? { cache: "no-store" } : {});
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -1036,17 +1048,7 @@ window.DiveInStore = (function () {
       // Static / file:// mode fallback
     }
 
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return { plants: parsed, source: "local" };
-        }
-      }
-    } catch (_) {}
-
-    return { plants: JSON.parse(JSON.stringify(window.DEFAULT_PLANTS)), source: "default" };
+    return { plants: getCachedPlantsSync(), source: "local" };
   }
 
   function getAdminToken() {
@@ -1099,9 +1101,10 @@ window.DiveInStore = (function () {
     return localStorage.getItem(SEASON_KEY) || "auto";
   }
 
-  async function loadSeasonPref() {
+  async function loadSeasonPref(forceFresh = false) {
     try {
-      const res = await fetch("/api/settings", { cache: "no-store" });
+      const url = forceFresh ? `/api/settings?fresh=${Date.now()}` : "/api/settings";
+      const res = await fetch(url, forceFresh ? { cache: "no-store" } : {});
       if (res.ok) {
         const json = await res.json();
         if (json && json.season) {
@@ -1136,6 +1139,7 @@ window.DiveInStore = (function () {
   }
 
   return {
+    getCachedPlantsSync,
     loadPlants,
     savePlants,
     uploadImage,

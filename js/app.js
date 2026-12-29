@@ -128,16 +128,21 @@
     imgEl.onclick = () => openPlantModal(cur.id);
   }
 
+  function toCardThumbUrl(url) {
+    return String(url || "").replace(/=w800$/i, "=w480");
+  }
+
   // ---------- Plant Card Markup (3:4 portrait) ----------
-  function createPlantCardHTML(p) {
+  function createPlantCardHTML(p, idx) {
     const imgs = getPlantImages(p);
-    const primary = escapeHtml(imgs[0] || "assets/logo-clean.png");
-    const secondary = imgs[1] ? escapeHtml(imgs[1]) : "";
+    const primary = escapeHtml(toCardThumbUrl(imgs[0] || "assets/logo-clean.png"));
+    const secondary = imgs[1] ? escapeHtml(toCardThumbUrl(imgs[1])) : "";
+    const loadMode = idx < 4 ? "eager" : "lazy";
     return `
       <article class="plant-card ${p.soldOut ? "is-sold" : ""}" data-id="${escapeHtml(p.id)}">
         <div class="plant-thumb-wrap">
-          <img src="${primary}" alt="${escapeHtml(p.title)}" loading="lazy" referrerpolicy="no-referrer" />
-          ${secondary ? `<img class="thumb-secondary" src="${secondary}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : ""}
+          <img src="${primary}" alt="${escapeHtml(p.title)}" loading="${loadMode}" decoding="async" referrerpolicy="no-referrer" />
+          ${secondary ? `<img class="thumb-secondary" src="${secondary}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />` : ""}
           ${p.nonToxic && !p.soldOut ? '<span class="plant-corner-flag">PET SAFE</span>' : ""}
         </div>
         <div class="plant-body">
@@ -211,7 +216,7 @@
         </div>
       `;
     } else {
-      grid.innerHTML = visible.map(createPlantCardHTML).join("");
+      grid.innerHTML = visible.map((p, idx) => createPlantCardHTML(p, idx)).join("");
       grid.querySelectorAll(".plant-card").forEach((card) => {
         card.addEventListener("click", () => openPlantModal(card.dataset.id));
       });
@@ -339,14 +344,37 @@
   async function init() {
     initScrollEffects();
 
-    const { plants } = await window.DiveInStore.loadPlants();
-    state.plants = plants;
+    // 1. Instant 0ms First Paint from localStorage cache or DEFAULT_PLANTS
+    const instantPlants = window.DiveInStore.getCachedPlantsSync();
+    const instantPref = window.DiveInStore.getSeasonPref();
+    const instantSeason = instantPref === "auto" ? window.DiveInStore.getAutoSeason() : instantPref;
+    const instantSignature = JSON.stringify(instantPlants);
 
-    const pref = await window.DiveInStore.loadSeasonPref();
-    const initialSeason = pref === "auto" ? window.DiveInStore.getAutoSeason() : pref;
-    applySeason(initialSeason);
-
+    state.plants = instantPlants;
+    applySeason(instantSeason);
     renderPlants();
+
+    // 2. Parallel background revalidation from server APIs (no blocking waterfall)
+    Promise.all([
+      window.DiveInStore.loadPlants(),
+      window.DiveInStore.loadSeasonPref()
+    ]).then(([plantRes, serverPref]) => {
+      const serverSeason = serverPref === "auto" ? window.DiveInStore.getAutoSeason() : serverPref;
+      const plantsChanged = JSON.stringify(plantRes.plants) !== instantSignature;
+      const seasonChanged = serverSeason !== state.season;
+
+      if (plantsChanged) {
+        state.plants = plantRes.plants;
+      }
+      if (seasonChanged) {
+        applySeason(serverSeason);
+      } else if (plantsChanged) {
+        updateSplitMedia();
+      }
+      if (plantsChanged) {
+        renderPlants();
+      }
+    }).catch(() => {});
 
     const headerSearchBtn = document.getElementById("header-search-btn");
     const mobileFilterBtn = document.getElementById("mobile-filter-toggle");

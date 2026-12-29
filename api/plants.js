@@ -1,13 +1,18 @@
 import { getRedis, isAuthorizedRequest, KEY_PLANTS } from "../lib/vercel-store.mjs";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const url = new URL(request.url);
+    const isFresh = url.searchParams.has("fresh");
+    const headers = isFresh
+      ? { "Cache-Control": "no-store" }
+      : { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=120" };
     const redis = getRedis();
     if (!redis) {
-      return Response.json([]);
+      return Response.json([], { headers });
     }
     const plants = await redis.get(KEY_PLANTS);
-    return Response.json(Array.isArray(plants) ? plants : []);
+    return Response.json(Array.isArray(plants) ? plants : [], { headers });
   } catch (err) {
     console.error("GET /api/plants error:", err);
     return Response.json([], { status: 200 });

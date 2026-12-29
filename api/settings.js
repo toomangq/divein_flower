@@ -1,13 +1,18 @@
 import { getRedis, isAuthorizedRequest, KEY_SETTINGS } from "../lib/vercel-store.mjs";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const url = new URL(request.url);
+    const isFresh = url.searchParams.has("fresh");
+    const headers = isFresh
+      ? { "Cache-Control": "no-store" }
+      : { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=120" };
     const redis = getRedis();
     if (!redis) {
-      return Response.json({ season: "auto" });
+      return Response.json({ season: "auto" }, { headers });
     }
     const settings = await redis.get(KEY_SETTINGS);
-    return Response.json(settings && settings.season ? settings : { season: "auto" });
+    return Response.json(settings && settings.season ? settings : { season: "auto" }, { headers });
   } catch (err) {
     console.error("GET /api/settings error:", err);
     return Response.json({ season: "auto" });

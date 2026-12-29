@@ -400,7 +400,7 @@
   }
 
   async function init() {
-    const pref = await window.DiveInStore.loadSeasonPref();
+    const pref = await window.DiveInStore.loadSeasonPref(true);
     applyAdminSeasonUI(pref);
 
     // Check auth status before revealing studio
@@ -427,7 +427,7 @@
       const res = await verifyLogin(pw);
       if (res.ok) {
         unlockUI();
-        const loadedAfter = await window.DiveInStore.loadPlants();
+        const loadedAfter = await window.DiveInStore.loadPlants(true);
         plants = loadedAfter.plants;
         renderList();
       } else {
@@ -491,7 +491,7 @@
     });
 
     if (status.authenticated) {
-      const loaded = await window.DiveInStore.loadPlants();
+      const loaded = await window.DiveInStore.loadPlants(true);
       plants = loaded.plants;
       els.syncText.textContent = loaded.source === "server"
         ? "서버 DB 실시간 연결됨"

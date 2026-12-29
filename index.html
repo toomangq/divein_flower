@@ -25,6 +25,8 @@
   <meta name="twitter:image" content="https://diveinflower.vercel.app/assets/og-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+  <link rel="preconnect" href="https://storage.googleapis.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -86,7 +88,7 @@
           </div>
 
           <div class="split-feature-media">
-            <img id="split-media-img" src="" alt="계절 큐레이션 식물" referrerpolicy="no-referrer" />
+            <img id="split-media-img" src="" alt="계절 큐레이션 식물" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" />
             <div class="split-media-nav">
               <button id="split-prev-btn" class="split-nav-btn" type="button" aria-label="이전 식물">‹</button>
               <button id="split-next-btn" class="split-nav-btn" type="button" aria-label="다음 식물">›</button>
