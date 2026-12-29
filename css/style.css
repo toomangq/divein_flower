@@ -1359,6 +1359,12 @@ a { color: inherit; }
 
 .btn-solid-blue:hover { opacity: 0.86; }
 
+.btn-solid-blue.is-copied {
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
+}
+
 .btn-outline-minimal {
   display: inline-flex;
   align-items: center;

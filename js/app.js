@@ -327,6 +327,18 @@
   let modalImgIndex = 0;
   let currentModalPlant = null;
   let toastTimer = null;
+  let kakaoRedirectTimer = null;
+
+  function resetModalKakaoBtn() {
+    clearTimeout(kakaoRedirectTimer);
+    kakaoRedirectTimer = null;
+    const btn = document.getElementById("modal-kakao-btn");
+    if (btn) {
+      btn.classList.remove("is-copied");
+      btn.textContent = "카카오채널 문의 ↗";
+      delete btn.dataset.redirecting;
+    }
+  }
 
   function showSiteToast(message) {
     const toast = document.getElementById("site-toast");
@@ -453,6 +465,7 @@
   }
 
   function closePlantModal() {
+    resetModalKakaoBtn();
     const backdrop = document.getElementById("plant-modal");
     if (backdrop) backdrop.classList.remove("open");
     document.body.style.overflow = "";
@@ -644,14 +657,31 @@
 
     const modalKakaoBtn = document.getElementById("modal-kakao-btn");
     if (modalKakaoBtn) {
-      modalKakaoBtn.addEventListener("click", () => {
+      modalKakaoBtn.addEventListener("click", (e) => {
         if (!currentModalPlant) return;
+        e.preventDefault();
+        if (modalKakaoBtn.dataset.redirecting === "1") return;
+        modalKakaoBtn.dataset.redirecting = "1";
+
+        const kakaoUrl = modalKakaoBtn.getAttribute("href") || "https://pf.kakao.com/_BQAMG/chat";
         const priceStr = window.DiveInStore.formatPrice(currentModalPlant.price);
         const inquiryText = currentModalPlant.soldOut
           ? `[다이브인플라워 문의] ${currentModalPlant.title} (${priceStr} / 판매완료) 재입고 문의드립니다.`
           : `[다이브인플라워 문의] ${currentModalPlant.title} (${priceStr}) 문의드립니다.`;
+
         copyTextToClipboard(inquiryText);
+        modalKakaoBtn.classList.add("is-copied");
+        modalKakaoBtn.textContent = "✓ 식물명 복사 완료! 채팅방으로 이동합니다...";
         showSiteToast(`"${currentModalPlant.title}" 복사 완료! 카카오 채팅창에 붙여넣기 해주세요.`);
+
+        clearTimeout(kakaoRedirectTimer);
+        kakaoRedirectTimer = setTimeout(() => {
+          resetModalKakaoBtn();
+          const opened = window.open(kakaoUrl, "_blank", "noopener,noreferrer");
+          if (!opened) {
+            window.location.href = kakaoUrl;
+          }
+        }, 1300);
       });
     }
 
