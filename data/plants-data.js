@@ -85,7 +85,7 @@ window.DEFAULT_PLANTS = [
     description: "깊고 선명한 초록빛 잎과 개성 넘치는 독특한 수형이 매력적인 플로리다 뷰티 그린은 공간에 싱그러운 에너지를 채워주는 관엽식물입니다. 식물을 처음 키우는 분들도 풍성하게 자라는 기쁨을 쉽게 누릴 수 있습니다. 오늘, 어디에 두어도 감각적인 포인트가 되어줄 플로리다 뷰티 그린으로 나만의 플랜테리어를 완성해 보세요!",
     light: "반양지",
     water: "주 1~2회 (겉흙 2~3cm 마르면)",
-    temp: "18~27°C (최저 13°C)",
+    temp: "18~27°C (최저 15°C)",
     note: "공중습도 50% 이상 유지, 직사광선 피하기",
     image: "https://storage.googleapis.com/cr-resource/image/c3f07ef705f06c91a06ced220fb8f183/diveinflower/f65e9d6437881278595fa17f6e0b0776.jpg",
     images: ["https://storage.googleapis.com/cr-resource/image/c3f07ef705f06c91a06ced220fb8f183/diveinflower/f65e9d6437881278595fa17f6e0b0776.jpg","https://storage.googleapis.com/cr-resource/image/c3f07ef705f06c91a06ced220fb8f183/diveinflower/b102330738a2ed7259fe437d19ddd573.jpg"]
@@ -102,8 +102,8 @@ window.DEFAULT_PLANTS = [
     tags: ["반려식물", "행잉"],
     season: "all",
     description: "통통하고 동글동글한 초록 구슬이 줄지어 내려오는 모습이 마치 보석 목걸이처럼 사랑스러운 콩란(녹영)입니다. 시간이 지날수록 아래로 풍성하고 길게 늘어지며 자라나, 경쾌하고 감각적인 리듬감을 더해줍니다. 빛이 잘 들고 통풍이 좋은 창가에 두면 건강하게 자라며, 잎을 살짝 만져보아 물이 필요할 때만 챙겨주면 되어 소소하게 돌보는 즐거움이 있는 반려식물입니다.",
-    light: "양지",
-    water: "주 1회 (흙이 완전히 마르고 알갱이가 살짝 쭈글할 때)",
+    light: "반양지",
+    water: "10~14일 1회 (속흙까지 마르고 알갱이가 살짝 쭈글할 때, 겨울 3~4주 1회)",
     temp: "18~25°C (최저 10°C)",
     note: "통풍 필수, 과습에 약해 배수 좋은 환경 선호",
     image: "https://lh3.googleusercontent.com/Yq-VJsfXzMU1YjZQWeXoB2SJskVgXAsplxVS0d15rwWE0i_7DN0a4diN04e_sBGiqTf1jDEV1V1RZ2eph0oiZuCFyT2Zk5CSks9T9lyWa5K_IVoqgBQn=w800",
@@ -120,7 +120,7 @@ window.DEFAULT_PLANTS = [
     height: "",
     tags: ["반려식물", "선인장", "인테리어식물"],
     season: "all",
-    description: "군더더기 없이 매끈하게 뻗어 올라간 초록빛 줄기가 세련되고 모던한 분위기를 연출하는 연필선인장입니다. 가시가 없어 아이가 있는 공간에서도 비교적 편안하게 두기 좋으며, 물 주기가 길어 관리가 간편하므로, 미니멀한 인테리어에 감각적인 포인트를 더해줄 반려식물로 추천합니다.",
+    description: "군더더기 없이 매끈하게 뻗어 올라간 초록빛 줄기가 세련되고 모던한 분위기를 연출하는 연필선인장입니다. 가시가 없고 물 주기가 길어 관리가 간편하므로(단, 줄기 절단 시 나오는 흰 수액은 아이·반려동물이 만지지 않게 주의),, 미니멀한 인테리어에 감각적인 포인트를 더해줄 반려식물로 추천합니다.",
     light: "양지",
     water: "2~3주 1회 (속흙까지 완전히 마르면)",
     temp: "18~28°C (최저 10°C)",
@@ -268,7 +268,7 @@ window.DEFAULT_PLANTS = [
     soldOut: true,
     category: "중형",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "",
     tags: ["개업", "집들이", "반려식물"],
     season: "all",
@@ -287,7 +287,7 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "중형",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "",
     tags: ["반려식물", "크리스마스 트리"],
     season: "winter",
@@ -363,7 +363,7 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "소형",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "소형",
     tags: ["반려식물", "입문자추천"],
     season: "spring",
@@ -382,15 +382,15 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "소형",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "소형",
     tags: ["반려식물", "베란다식물"],
     season: "spring",
     description: "한 손에 쏙 들어오는 아주 미니미한 사이즈의 아담한 목향장미. 햇빛을 아주 좋아하는 식물이므로, 하루 종일 해가 가장 잘 드는 베란다 창가나 창턱에 두고 키우시는 것이 가장 중요합니다. 화사한 노란 꽃송이와 은은한 향기로 베란다나 책상 위에 로맨틱한 분위기를 손쉽게 연출할 수 있는 매력적인 반려식물입니다.",
     light: "양지",
-    water: "주 2~3회 (겉흙 마르면 듬뿍)",
+    water: "주 1~2회 (성장기 겉흙 마르면 듬뿍, 겨울 휴면기 건조 관리)",
     temp: "15~25°C (최저 5°C)",
-    note: "하루 4시간 이상 직사광과 원활한 통풍이 개화에 필수",
+    note: "하루 6시간 이상 직사광·통풍 필수, 봄 개화를 위해 겨울 서늘한 휴면기(5~10°C) 필요",
     image: "https://lh3.googleusercontent.com/T-nriTDUNd_5Mh7C93v-8ve-tqthoe9qBObCgkEhoKBKnTuIrsgYfE_MWPdw5xWayr-l_RhLZWcOTEolIMIvBioPVLnlvpZhaY3dPXenrEV23K4zpOkiCQ=w800",
     images: ["https://lh3.googleusercontent.com/T-nriTDUNd_5Mh7C93v-8ve-tqthoe9qBObCgkEhoKBKnTuIrsgYfE_MWPdw5xWayr-l_RhLZWcOTEolIMIvBioPVLnlvpZhaY3dPXenrEV23K4zpOkiCQ=w800","https://lh3.googleusercontent.com/UxoPERHmqhz7lMxa5NpbiCJo29PmUmFPTSoDcT3mVsx78Qk8Tbn_8SC6Pt3iaq1m3J0r1FPvFsNa8kfQ4tW7wJZN8Ewf8UwYjj44sS4Bl8U8y4ocZqZXekQ=w800"]
   },
@@ -408,7 +408,7 @@ window.DEFAULT_PLANTS = [
     description: "인위적인 곡선 미학이 돋보이는 유려한 수형과 은은한 황금빛 결이 매력적인 황칠나무는, 공간에 한국적인 고풍스러움과 세련된 멋을 동시에 더해주는 고급스러운 반려나무입니다. 밝은 간접광과 겉흙이 마를 때의 적절한 물주기만 챙겨주시면 일상 속에서 변함없이 싱그럽고 우아한 자태를 감상하실 수 있습니다. 특별한 인테리어 포인트나 소중한 분을 위한 품격 있는 선물로 최고의 선택입니다!",
     light: "반양지",
     water: "주 1회 (겉흙 2~3cm 마르면)",
-    temp: "16~25°C (최저 8°C)",
+    temp: "16~25°C (최저 10°C)",
     note: "실내 통풍이 좋은 밝은 거실에 배치하면 건강하게 성장",
     image: "https://lh3.googleusercontent.com/RwUCNyClDsNvJYzhgFyIhnynv_cAw5bBA8UUJZtaS_tiG2mee6JQaXk4Zn6KtQsfF0K68dhcIWmD2Mq4ffGVqr0XeU_Sn2GLjHaL7779XQV_KwSuY_19yA=w800",
     images: ["https://lh3.googleusercontent.com/RwUCNyClDsNvJYzhgFyIhnynv_cAw5bBA8UUJZtaS_tiG2mee6JQaXk4Zn6KtQsfF0K68dhcIWmD2Mq4ffGVqr0XeU_Sn2GLjHaL7779XQV_KwSuY_19yA=w800","https://lh3.googleusercontent.com/ggOVOP7cq2Gtzauyy6oBqIds4K02zpaxrKiMTAeG8MiNJZGiEogsD_mxDebFJL-0plj1SyY6jiC6uVrQEklscyWUheJvwM9CoGmbcoKBObsAZ5O3_NnqzA=w800"]
@@ -426,7 +426,7 @@ window.DEFAULT_PLANTS = [
     season: "autumn",
     description: "어두운 초록빛을 넘어 매혹적인 블랙으로 변하는 신비로운 새순이 매력적인 블랙금전수. 세련된 공간에 시크한 품격을 더해주는 유니크한 인테리어 식물입니다. 일반 초록색 화분들 사이에서 독보적인 존재감을 뽐내며 '돈이 들어온다'는 행운의 의미까지 품고 있어 특별한 선물이나 개업 축하용으로 제격입니다.",
     light: "반음지",
-    water: "2~3주 1회 (속흙까지 완전히 마르면)",
+    water: "3~4주 1회 (속흙까지 완전히 마르면, 겨울 월 1회 이하)",
     temp: "18~26°C (최저 12°C)",
     note: "구근에 물을 저장해 과습 금지, 어두운 실내도 잘 견딤",
     image: "https://lh3.googleusercontent.com/G_O1yD1kY2EftCQ5LKuy0HBi7qB6jK7umFAVepUD9-Ng92xuqNT-upPTjhOvtZxzI8lsYR9nXNZnAhd98tzRR8yHHFJXL9HVSHEYqoYfYp3cawsNNNYmTZg=w800",
@@ -446,7 +446,7 @@ window.DEFAULT_PLANTS = [
     description: "화사한 형광빛~연두빛 잎으로 공간에 생기를 더해주는 필로덴드론 피브라에카타필룸은 일반적인 초록 식물들과는 다른 독보적인 화사함이 매력적인 식물입니다. 자라면서 잎의 형태가 멋스럽게 성숙해 가는 재미가 있어 식집사들의 소장 가치를 완벽히 채워줍니다. 까다롭지 않은 은은한 간접광과 적절한 물주기만 챙겨주면 누구나 싱그럽고 유니크한 식물을 키울 수 있어요!",
     light: "반양지",
     water: "주 1~2회 (겉흙 2~3cm 마르면)",
-    temp: "18~27°C (최저 13°C)",
+    temp: "18~27°C (최저 15°C)",
     note: "밝은 간접광에서 형광 연두빛 잎 발색이 유지됨",
     image: "https://lh3.googleusercontent.com/aO6LDKFGe_-g_MvRIfu27oLtEq54cTxSLRqQIzLX3a6Oyr2tBT0NuUKZ35_XoQlm2c8r2C4ghzcz4YzLxQQgvzCVR3Rs846-R2ZznS-hcHo477App-ODSd8=w800",
     images: ["https://lh3.googleusercontent.com/aO6LDKFGe_-g_MvRIfu27oLtEq54cTxSLRqQIzLX3a6Oyr2tBT0NuUKZ35_XoQlm2c8r2C4ghzcz4YzLxQQgvzCVR3Rs846-R2ZznS-hcHo477App-ODSd8=w800","https://lh3.googleusercontent.com/KNxFgCQbbxeCxI3QPtPO9e3p2JadB4IOTBmsxyAMeUoyyIvapTQFhxLs1MMi3moVXzDhjkCsjscL7LYXHjDqHKkNQ9bcJLvVfJQCM_Tg0aqD01Trr8rNPrE=w800"]
@@ -616,7 +616,7 @@ window.DEFAULT_PLANTS = [
     season: "winter",
     description: "하얗고 보송보송한 레이스 같은 잎이 은은한 실버 톤을 뽐내며 어떤 식물과도 조화롭게 어우러지는 매력적인 백묘국입니다. 햇빛을 아주 좋아하는 식물이므로, 가장 해가 잘 드는 창가에 두셔야 본연의 아름다운 은빛 잎을 맑고 튼튼하게 유지할 수 있습니다. 공간에 로맨틱하고 이국적인 무드를 더해줄 감성 만점 반려나무입니다.",
     light: "양지",
-    water: "주 1~2회 (겉흙 2~3cm 마르면)",
+    water: "주 1회 (겉흙 2~3cm 마르면, 과습 주의)",
     temp: "15~24°C (최저 5°C)",
     note: "직사광선과 통풍이 충분해야 보송한 은빛 잎 유지",
     image: "https://lh3.googleusercontent.com/Ywl-FrZiMUjDVV-LVjP-9NlXSRl4e3_1T533QPRiqOrNgyHNh5yDV5kTti7gpMpYHOuvpfWqqPg5KA6Uz0r1b22tmBVi5vQ2EKwJ7dmRBfLlL0UO5EyvJw=w800",
@@ -655,7 +655,7 @@ window.DEFAULT_PLANTS = [
     description: "길고 차분하게 내려앉은 잎 끝에서 독보적인 아우라가 느껴지는 안스리움 비타리폴리움. 넥타이를 연상시키는 매혹적인 잎 라인과 가죽같은 질감은 존재만으로도 공간의 분위기를 단번에 바꿔줍니다. 선반이나 창틀에 올려놓으면 인테리어 끝!",
     light: "반양지",
     water: "주 1~2회 (겉흙 2~3cm 마르면)",
-    temp: "18~26°C (최저 14°C)",
+    temp: "18~26°C (최저 15°C)",
     note: "긴 잎이 아래로 자연스럽게 떨어지도록 선반·행잉 배치 추천",
     image: "https://lh3.googleusercontent.com/LMBXDqaxyulbMdCPeMeo3E0GA4_hS_5RgeUc7wcdOKIqERzS-44jkWGpUzdfkWGGCPjFhL5R60HHqtLRoxssHpnDeWqVsyXI5q_iZCb7tR6PdYbYtcPY6JM=w800",
     images: ["https://lh3.googleusercontent.com/LMBXDqaxyulbMdCPeMeo3E0GA4_hS_5RgeUc7wcdOKIqERzS-44jkWGpUzdfkWGGCPjFhL5R60HHqtLRoxssHpnDeWqVsyXI5q_iZCb7tR6PdYbYtcPY6JM=w800","https://lh3.googleusercontent.com/jR5v11Reb1Erz1sYYmiw2SgtvNxhEuzcuoZ6AVkzRDUSLTHfqm85VM9ETzUaBmxPDuj5nKh9HRCK0doWGkXkh0Yk9_gLyEdjXa9a12WixXFhd6UhqzB1VA=w800","https://lh3.googleusercontent.com/YXFaqTxiq_86wAlBL0GnlXkkgEkjXNLgon_bmnwb0rn3JNT_ADmBLRx5QV1OhY-fJgx2K5A8oW1CRCJ5eHNy2NOsj07kH9nSVB6Y60f4N4mu3sSBAF0m=w800"]
@@ -691,8 +691,8 @@ window.DEFAULT_PLANTS = [
     tags: ["반려식물", "선물추천"],
     season: "all",
     description: "동글동글 귀여운 구슬 모양의 잎이 방울방울 늘어지는 콩란, 보기만해도 평온해지는 부처팟 화분에 식재되어있습니다. 공간에 싱그러운 포인트를 더해주며 물주기와 관리가 까다롭지 않아 플랜테리어 초보자분들도 쉽게 키우기 좋은 반려식물이에요. 책상 위나 선반에 올려두는 것만으로도 자연의 여유를 전해주는 콩란과 함께 초록빛 힐링을 채워보세요!",
-    light: "양지",
-    water: "주 1회 (흙이 완전히 마르면)",
+    light: "반양지",
+    water: "10~14일 1회 (속흙까지 마르고 알갱이가 살짝 쭈글할 때, 겨울 3~4주 1회)",
     temp: "18~25°C (최저 10°C)",
     note: "통풍 좋은 밝은 창가 선호, 과습 주의",
     image: "https://lh3.googleusercontent.com/lgYkEJzvaIgjp1reZNDciW3SeS6Z1fw2FFjweV2Pt44iekf1t5sOJktDei7GUtwdyUbeXiNf1Udf1aHEEdJKp7OcsrAnO9m-xJkkDM69_iLDjwHDBmIMZXc=w800",
@@ -921,8 +921,8 @@ window.DEFAULT_PLANTS = [
     description: "무채색의 시크함과 생명력이 공존하는 화이트고스트는 그 자체로 근사한 오브제가 됩니다. 관리가 쉬운 다육식물로, 바쁜 일상 속에서도 세련된 무드를 유지하고 싶은 분들께 강력히 추천합니다.",
     light: "양지",
     water: "2~3주 1회 (속흙까지 완전히 마르면)",
-    temp: "18~28°C (최저 12°C)",
-    note: "과습 절대 주의, 직사광선보다는 밝은 창가 간접광 선호",
+    temp: "18~28°C (최저 15°C)",
+    note: "과습 절대 주의, 밝은 창가 햇빛 선호(급격한 직사광 주의), 독성 흰 수액 접촉 주의",
     image: "https://lh3.googleusercontent.com/FzfQy-JzI7bzY0zga97mc9Y9T87vumcHAKVArpObQyd4gEmoLlQbWAnDE4V-7fC9V3nfhunHYkHky6lRsiOnACIDuqCUs4UHWUyRcPYeg2LZMooaGebO2A=w800",
     images: ["https://lh3.googleusercontent.com/FzfQy-JzI7bzY0zga97mc9Y9T87vumcHAKVArpObQyd4gEmoLlQbWAnDE4V-7fC9V3nfhunHYkHky6lRsiOnACIDuqCUs4UHWUyRcPYeg2LZMooaGebO2A=w800","https://lh3.googleusercontent.com/SBb4_JEJe12il5HHB1Wu0fQuvaJVTXRsFXXDE1z83wTblFVvQuawEOFho7eWXtoqj6VV6aPNyBRMQ8iBSIQqGUR3BqcY3W1UrhUsE48e3GkV3Yhzkw5KQA=w800"]
   },
@@ -951,7 +951,7 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "중형",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "",
     tags: ["반려식물", "인테리어식물"],
     season: "summer",
@@ -959,7 +959,7 @@ window.DEFAULT_PLANTS = [
     light: "반음지",
     water: "주 2회 (겉흙이 마르기 시작할 때)",
     temp: "18~25°C (최저 12°C)",
-    note: "건조한 환경에 약하므로 공중분무와 간접광 유지",
+    note: "건조에 약해 주변 습도·간접광 유지, 중앙 털뿌리(근경)에 물이 고이지 않게 가장자리·저면관수",
     image: "https://lh3.googleusercontent.com/BElO4IDYe9KLMdLw8YdgK64iSVslfTOwQpRkrNlyABGW8JR4KjSW_yFrhqhylFDs-AktgsQTBBBgqp0EUA8nI_hJ-nxSWkosB0Y65Pl7XJNT9_K_jdRcBsw=w800",
     images: ["https://lh3.googleusercontent.com/BElO4IDYe9KLMdLw8YdgK64iSVslfTOwQpRkrNlyABGW8JR4KjSW_yFrhqhylFDs-AktgsQTBBBgqp0EUA8nI_hJ-nxSWkosB0Y65Pl7XJNT9_K_jdRcBsw=w800","https://lh3.googleusercontent.com/tTD4IpyuhkWX5WTkoF1Y8TuB58FHm1hLVGu_MzjrncI-FhOSGx3QBP8WiKssffzK6VgWUzwgssI3yMF9FdKgQj1vdLa-LBvM0bJ_Cz43ixS1dGNbu-Z28Xg=w800"]
   },
@@ -1008,9 +1008,9 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "대형",
     difficulty: "하",
-    nonToxic: true,
+    nonToxic: false,
     height: "높이 90cm",
-    tags: ["반려식물", "인테리어식물", "Non-Toxic"],
+    tags: ["반려식물", "인테리어식물"],
     season: "all",
     description: "대나무처럼 곧게 뻗은 이국적인 목대와 앙증맞은 우산 모양 잎사귀가 만나 독보적인 실루엣을 자랑하는 '대나무 홍콩야자'입니다. 흔하지 않은 세련된 라인감으로 밋밋한 공간에 선명한 생동감을 불어넣으며, 어떤 인테리어와도 조화롭게 어우러지는 감성 반려식물입니다.",
     light: "반양지",
@@ -1034,7 +1034,7 @@ window.DEFAULT_PLANTS = [
     description: "하트 모양을 닮은 커다랗고 연두빛의 잎사귀가 독보적인 싱그러움을 자랑하는 '휘커스 움베르타'. 가냘프고 우아하게 뻗은 목대 라인이 마치 하나의 살아있는 예술품 같아서, 거실에 두는 것만으로도 공간의 분위기를 인테리어 잡지 속 한 장면처럼 바꾸어 줍니다. 실내공기정화에도 탁월하니 반려식물로 갓벽!",
     light: "반양지",
     water: "주 1회 (겉흙 3cm 마르면)",
-    temp: "18~26°C (최저 12°C)",
+    temp: "18~26°C (최저 15°C)",
     note: "큰 잎의 먼지를 젖은 천으로 닦아주면 광합성에 도움",
     image: "https://lh3.googleusercontent.com/9Xs9EZubScWDAGYpk4s9xYbJt8KJ0VWp7xQPYrlVv0rIgI9VhPl-6EBVY48grT65Um3tK7CR64wEBtIXjJY4XguCjkDyIx9u4KvyzWQHY9ibZ5Y8UH9DypI=w800",
     images: ["https://lh3.googleusercontent.com/9Xs9EZubScWDAGYpk4s9xYbJt8KJ0VWp7xQPYrlVv0rIgI9VhPl-6EBVY48grT65Um3tK7CR64wEBtIXjJY4XguCjkDyIx9u4KvyzWQHY9ibZ5Y8UH9DypI=w800","https://lh3.googleusercontent.com/NOWae5btbI3rKnqJ8kRm7plull_Wsk_H294TPemA-vOERqXVJNWOZDLR9XB3CR91jHiVwZseaZnQ07plkEaVRCPB3d80rI7FTaA8p1rMcb6Njy0YS1RlfQ=w800"]
@@ -1103,13 +1103,13 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "행잉/특이",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "",
     tags: ["인테리어식물", "공중식물", "희귀식물"],
     season: "summer",
     description: "공중 식물의 제왕이라 불리는 스트렙토필라는 은백색의 신비로운 색감과 환경에 따라 우아하게 말려 들어가는 잎의 곡선미가 예술적인 희귀 틸란드시아입니다. 흙 없이 공중에서 자라 관리가 깔끔하며, 수분이 부족할수록 잎이 더 촘촘하게 말리는 독특한 특성 덕분에 매일 변화하는 자연의 조형미를 감상할 수 있습니다.",
     light: "반양지",
-    water: "주 1~2회 (미지근한 물에 20분 담근 뒤 건조)",
+    water: "1~2주 1회 (미지근한 물에 15~20분 담근 뒤 거꾸로 털어 4시간 내 완전 건조)",
     temp: "18~28°C (최저 12°C)",
     note: "물 준 뒤 거꾸로 털어 물기 완전 건조 필수(무름 방지)",
     image: "https://lh3.googleusercontent.com/PGeILFEhir4a3XmAJ-5qMNRudbuY65n7lwAuY5xnSMykWqBVCrZO7nZOr8D9SP0cIccHEGPxHTCrsKLzRe12JbD1jEi9H6Ywx8sS4AxJw-UWVxUkSgCc=w800",
@@ -1122,7 +1122,7 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "행잉/특이",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "행잉화분",
     tags: ["반려식물", "인테리어식물", "행잉화분"],
     season: "autumn",
@@ -1160,13 +1160,13 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "소형",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "",
     tags: ["반려식물", "동양란", "선물추천"],
     season: "autumn",
     description: "척박한 환경에서도 아름다운 꽃과 향기를 피워내는 강인한 생명력의 상징, 풍란입니다. 가느다란 잎의 소엽은 예리한 기개를, 넓은 잎의 대엽은 풍요로움을 상징하여 소중한 분의 축하 선물로도 더할 나위 없이 좋습니다. 오랫동안 곁을 지키며 좋은 기운을 전해줄 반려 식물입니다.",
     light: "반양지",
-    water: "주 2회 (수태가 살짝 마를 때)",
+    water: "주 1~2회 (수태가 바짝 마르면 듬뿍, 겨울철 건조 관리)",
     temp: "15~25°C (최저 5°C)",
     note: "통풍이 생명! 아침·저녁 바람이 통하는 창가 선호",
     image: "https://lh3.googleusercontent.com/WfaMJwE5sQyaLj1yNluJHGTgFj9uHdAW7RSN8BIob_evRbthlilBpgmK_e5NWvwST98YsUnEcnF2RlhMBPQyjL_iBly6tUSrq3Qdslzp44J_72fjD2yLlA=w800",
@@ -1179,7 +1179,7 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "소형",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "",
     tags: ["반려식물", "집들이화분"],
     season: "winter",
@@ -1217,7 +1217,7 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "행잉/특이",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "",
     tags: ["반려식물", "인테리어식물", "행잉"],
     season: "all",
@@ -1236,7 +1236,7 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "소형",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "",
     tags: ["반려식물"],
     season: "spring",
@@ -1255,13 +1255,13 @@ window.DEFAULT_PLANTS = [
     soldOut: false,
     category: "소형",
     difficulty: "하",
-    nonToxic: false,
+    nonToxic: true,
     height: "",
     tags: ["개업화분", "반려식물", "동양란"],
     season: "autumn",
     description: "아담한 잎과 섬세한 자태에서 고급스러운 동양적 미를 느낄 수 있는 난초입니다. 작지만 우아한 존재감으로 공간에 세련된 운치를 더해줍니다.",
     light: "반양지",
-    water: "주 2회 (수태가 살짝 마를 때)",
+    water: "주 1~2회 (수태가 바짝 마르면 듬뿍, 겨울철 건조 관리)",
     temp: "15~25°C (최저 5°C)",
     note: "시원한 통풍과 부드러운 간접광에서 은은한 향기 개화",
     image: "https://lh3.googleusercontent.com/Y7XfjXcHcNU9Mz6KEpgoLynfRqznbnRhWC6FyuKjXBF_gkEmkNGIu_m5ibE-vY3VjEgOIsFfwi1snB8dlya9QxzQw1NcpKkPMe6f42wIJQk9J_YvVsd8Vg=w800",
@@ -1279,7 +1279,7 @@ window.DEFAULT_CARE_BY_ID = {
   },
   "5650229": {
     "light": "반양지",
-    "water": "주 2회 (수태가 살짝 마를 때)",
+    "water": "주 1~2회 (수태가 바짝 마르면 듬뿍, 겨울철 건조 관리)",
     "temp": "15~25°C (최저 5°C)",
     "note": "시원한 통풍과 부드러운 간접광에서 은은한 향기 개화"
   },
@@ -1315,15 +1315,15 @@ window.DEFAULT_CARE_BY_ID = {
   },
   "5871931": {
     "light": "반양지",
-    "water": "주 2회 (수태가 살짝 마를 때)",
+    "water": "주 1~2회 (수태가 바짝 마르면 듬뿍, 겨울철 건조 관리)",
     "temp": "15~25°C (최저 5°C)",
     "note": "통풍이 생명! 아침·저녁 바람이 통하는 창가 선호"
   },
   "5958432": {
     "light": "양지",
     "water": "2~3주 1회 (속흙까지 완전히 마르면)",
-    "temp": "18~28°C (최저 12°C)",
-    "note": "과습 절대 주의, 직사광선보다는 밝은 창가 간접광 선호"
+    "temp": "18~28°C (최저 15°C)",
+    "note": "과습 절대 주의, 밝은 창가 햇빛 선호(급격한 직사광 주의), 독성 흰 수액 접촉 주의"
   },
   "5966729": {
     "light": "반양지",
@@ -1333,7 +1333,7 @@ window.DEFAULT_CARE_BY_ID = {
   },
   "6014572": {
     "light": "반양지",
-    "water": "주 1~2회 (미지근한 물에 20분 담근 뒤 건조)",
+    "water": "1~2주 1회 (미지근한 물에 15~20분 담근 뒤 거꾸로 털어 4시간 내 완전 건조)",
     "temp": "18~28°C (최저 12°C)",
     "note": "물 준 뒤 거꾸로 털어 물기 완전 건조 필수(무름 방지)"
   },
@@ -1358,7 +1358,7 @@ window.DEFAULT_CARE_BY_ID = {
   "6163349": {
     "light": "반양지",
     "water": "주 1회 (겉흙 3cm 마르면)",
-    "temp": "18~26°C (최저 12°C)",
+    "temp": "18~26°C (최저 15°C)",
     "note": "큰 잎의 먼지를 젖은 천으로 닦아주면 광합성에 도움"
   },
   "6163378": {
@@ -1383,7 +1383,7 @@ window.DEFAULT_CARE_BY_ID = {
     "light": "반음지",
     "water": "주 2회 (겉흙이 마르기 시작할 때)",
     "temp": "18~25°C (최저 12°C)",
-    "note": "건조한 환경에 약하므로 공중분무와 간접광 유지"
+    "note": "건조에 약해 주변 습도·간접광 유지, 중앙 털뿌리(근경)에 물이 고이지 않게 가장자리·저면관수"
   },
   "6200245": {
     "light": "반양지",
@@ -1436,7 +1436,7 @@ window.DEFAULT_CARE_BY_ID = {
   "6220838": {
     "light": "반양지",
     "water": "주 1~2회 (겉흙 2~3cm 마르면)",
-    "temp": "18~26°C (최저 14°C)",
+    "temp": "18~26°C (최저 15°C)",
     "note": "긴 잎이 아래로 자연스럽게 떨어지도록 선반·행잉 배치 추천"
   },
   "6233498": {
@@ -1470,8 +1470,8 @@ window.DEFAULT_CARE_BY_ID = {
     "note": "직사광선 시 핑크 선이 바랠 수 있어 은은한 간접광 권장"
   },
   "6289862": {
-    "light": "양지",
-    "water": "주 1회 (흙이 완전히 마르면)",
+    "light": "반양지",
+    "water": "10~14일 1회 (속흙까지 마르고 알갱이가 살짝 쭈글할 때, 겨울 3~4주 1회)",
     "temp": "18~25°C (최저 10°C)",
     "note": "통풍 좋은 밝은 창가 선호, 과습 주의"
   },
@@ -1514,12 +1514,12 @@ window.DEFAULT_CARE_BY_ID = {
   "6353382": {
     "light": "반양지",
     "water": "주 1~2회 (겉흙 2~3cm 마르면)",
-    "temp": "18~27°C (최저 13°C)",
+    "temp": "18~27°C (최저 15°C)",
     "note": "밝은 간접광에서 형광 연두빛 잎 발색이 유지됨"
   },
   "6353384": {
     "light": "반음지",
-    "water": "2~3주 1회 (속흙까지 완전히 마르면)",
+    "water": "3~4주 1회 (속흙까지 완전히 마르면, 겨울 월 1회 이하)",
     "temp": "18~26°C (최저 12°C)",
     "note": "구근에 물을 저장해 과습 금지, 어두운 실내도 잘 견딤"
   },
@@ -1532,7 +1532,7 @@ window.DEFAULT_CARE_BY_ID = {
   "6353386": {
     "light": "반양지",
     "water": "주 1회 (겉흙 2~3cm 마르면)",
-    "temp": "16~25°C (최저 8°C)",
+    "temp": "16~25°C (최저 10°C)",
     "note": "실내 통풍이 좋은 밝은 거실에 배치하면 건강하게 성장"
   },
   "6353387": {
@@ -1555,9 +1555,9 @@ window.DEFAULT_CARE_BY_ID = {
   },
   "6354646": {
     "light": "양지",
-    "water": "주 2~3회 (겉흙 마르면 듬뿍)",
+    "water": "주 1~2회 (성장기 겉흙 마르면 듬뿍, 겨울 휴면기 건조 관리)",
     "temp": "15~25°C (최저 5°C)",
-    "note": "하루 4시간 이상 직사광과 원활한 통풍이 개화에 필수"
+    "note": "하루 6시간 이상 직사광·통풍 필수, 봄 개화를 위해 겨울 서늘한 휴면기(5~10°C) 필요"
   },
   "6354649": {
     "light": "반양지",
@@ -1567,7 +1567,7 @@ window.DEFAULT_CARE_BY_ID = {
   },
   "6354666": {
     "light": "양지",
-    "water": "주 1~2회 (겉흙 2~3cm 마르면)",
+    "water": "주 1회 (겉흙 2~3cm 마르면, 과습 주의)",
     "temp": "15~24°C (최저 5°C)",
     "note": "직사광선과 통풍이 충분해야 보송한 은빛 잎 유지"
   },
@@ -1638,15 +1638,15 @@ window.DEFAULT_CARE_BY_ID = {
     "note": "가시는 없으나 흰 수액 접촉 주의, 건조에 매우 강함"
   },
   "6395646": {
-    "light": "양지",
-    "water": "주 1회 (흙이 완전히 마르고 알갱이가 살짝 쭈글할 때)",
+    "light": "반양지",
+    "water": "10~14일 1회 (속흙까지 마르고 알갱이가 살짝 쭈글할 때, 겨울 3~4주 1회)",
     "temp": "18~25°C (최저 10°C)",
     "note": "통풍 필수, 과습에 약해 배수 좋은 환경 선호"
   },
   "6400120": {
     "light": "반양지",
     "water": "주 1~2회 (겉흙 2~3cm 마르면)",
-    "temp": "18~27°C (최저 13°C)",
+    "temp": "18~27°C (최저 15°C)",
     "note": "공중습도 50% 이상 유지, 직사광선 피하기"
   }
 };
@@ -1666,7 +1666,7 @@ window.DEFAULT_CURATIONS = [
     title: "함께라서 더 안심되는 초록",
     desc: "반려동물과 함께 지내는 공간에도 마음 놓고 둘 수 있는 Non-Toxic 반려식물을 다이브인플라워가 직접 선별했습니다.",
     ctaText: "반려동물 안전 식물 보기 →",
-    plantIds: ["6395639", "6395636", "6395626", "6211260", "6163403", "6163378", "6142476"]
+    plantIds: ["6395639", "6395636", "6395626", "6211260", "6163403", "6354667", "6164397", "6142476"]
   }
 ];
 
