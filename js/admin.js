@@ -311,6 +311,7 @@
       els.modeTitle.textContent = `✎ 게시물 수정 중: ${p.title}`;
       els.submitBtn.textContent = "✦ 수정 내용 저장하기";
       els.cancelEdit.style.display = "inline-block";
+      switchAdminTab("create");
       renderPreview();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (action === "delete") {
@@ -394,13 +395,27 @@
     return { authenticated: !!token && token.startsWith("local-session-"), isDefault: rec.isDefault };
   }
 
+  function switchAdminTab(tabName) {
+    const valid = ["create", "list", "curation", "theme", "security"];
+    const target = valid.includes(tabName) ? tabName : "create";
+    document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
+      const isAct = btn.dataset.adminTab === target;
+      btn.classList.toggle("is-active", isAct);
+      btn.setAttribute("aria-selected", String(isAct));
+    });
+    document.querySelectorAll(".admin-tab-panel").forEach((panel) => {
+      panel.classList.toggle("is-active", panel.id === `tab-${target}`);
+    });
+  }
+
   function unlockUI() {
     document.getElementById("admin-lock-screen").classList.add("hidden");
     document.getElementById("admin-main").classList.add("unlocked");
     document.getElementById("lock-now-btn").style.display = "inline-block";
     if (window.location.hash === "#theme-settings") {
-      const el = document.getElementById("theme-settings");
-      if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+      switchAdminTab("theme");
+    } else if (window.location.hash === "#curation-manager") {
+      switchAdminTab("curation");
     }
   }
 
@@ -570,6 +585,14 @@
       const pwInput = document.getElementById("lock-password");
       if (pwInput) setTimeout(() => pwInput.focus(), 80);
     }
+
+    // Admin icon tab switching
+    document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchAdminTab(btn.dataset.adminTab);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
 
     // Lock screen form submit
     const lockForm = document.getElementById("lock-form");
