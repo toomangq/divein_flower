@@ -7,6 +7,7 @@
   let currentImages = [];
   let curationSelectedIds = new Set();
   let curationPickerQuery = "";
+  let curationHideSoldOut = false;
   const MAX_IMAGES = 4;
 
   const els = {
@@ -53,6 +54,7 @@
     cDesc: document.getElementById("c-desc"),
     cCta: document.getElementById("c-cta"),
     cPlantSearch: document.getElementById("c-plant-search"),
+    cHideSoldBtn: document.getElementById("c-hide-sold-btn"),
     cPlantPicker: document.getElementById("c-plant-picker"),
     cSelectedCount: document.getElementById("c-selected-count"),
     cSubmitBtn: document.getElementById("c-submit-btn"),
@@ -453,19 +455,24 @@
     if (!els.cPlantPicker) return;
     if (els.cSelectedCount) els.cSelectedCount.textContent = curationSelectedIds.size;
     const q = curationPickerQuery.trim().toLowerCase();
-    const list = q
+    let list = q
       ? plants.filter((p) => (p.title || "").toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q))
-      : plants;
+      : plants.slice();
+    if (curationHideSoldOut) {
+      list = list.filter((p) => !p.soldOut);
+    }
 
     els.cPlantPicker.innerHTML = list.map((p) => {
       const id = String(p.id);
       const checked = curationSelectedIds.has(id) ? "checked" : "";
       const thumb = escapeHtml(getPlantImages(p)[0] || "assets/logo-clean.png");
+      const soldStyle = p.soldOut ? 'style="opacity:0.52;"' : "";
+      const soldTag = p.soldOut ? " [품절]" : "";
       return `
-        <label class="picker-item">
+        <label class="picker-item" ${soldStyle}>
           <input type="checkbox" data-pick-id="${escapeHtml(id)}" ${checked} />
           <img src="${thumb}" alt="" referrerpolicy="no-referrer" />
-          <span>${escapeHtml(p.title)}</span>
+          <span>${escapeHtml(p.title)}${soldTag}</span>
         </label>
       `;
     }).join("");
@@ -814,6 +821,18 @@
     if (els.cPlantSearch) {
       els.cPlantSearch.addEventListener("input", (e) => {
         curationPickerQuery = e.target.value;
+        renderCurationPlantPicker();
+      });
+    }
+
+    if (els.cHideSoldBtn) {
+      els.cHideSoldBtn.addEventListener("click", () => {
+        curationHideSoldOut = !curationHideSoldOut;
+        els.cHideSoldBtn.setAttribute("aria-pressed", String(curationHideSoldOut));
+        els.cHideSoldBtn.style.background = curationHideSoldOut ? "var(--brand-blue)" : "";
+        els.cHideSoldBtn.style.borderColor = curationHideSoldOut ? "var(--brand-blue)" : "";
+        els.cHideSoldBtn.style.color = curationHideSoldOut ? "#ffffff" : "";
+        els.cHideSoldBtn.textContent = curationHideSoldOut ? "✓ Sold Out 숨김 중" : "Sold Out 숨기기";
         renderCurationPlantPicker();
       });
     }

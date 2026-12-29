@@ -853,7 +853,10 @@
 
                 <div class="field full">
                   <label>이 Curation에 포함할 식물 선택 (<span id="c-selected-count">0</span>개 선택됨)</label>
-                  <input id="c-plant-search" type="search" placeholder="식물 이름으로 검색해서 체크하세요..." style="margin-bottom:8px;" />
+                  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                    <input id="c-plant-search" type="search" placeholder="식물 이름으로 검색해서 체크하세요..." style="flex:1; min-width:180px;" />
+                    <button id="c-hide-sold-btn" class="mini-btn" type="button" aria-pressed="false" style="white-space:nowrap; padding:0 12px;">Sold Out 숨기기</button>
+                  </div>
                   <div id="c-plant-picker" class="curation-picker-box"></div>
                 </div>
 
