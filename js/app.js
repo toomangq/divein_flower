@@ -325,6 +325,44 @@
   // ---------- Plant Detail Modal (Multi-Photo Gallery up to 4) ----------
   let modalImages = [];
   let modalImgIndex = 0;
+  let currentModalPlant = null;
+  let toastTimer = null;
+
+  function showSiteToast(message) {
+    const toast = document.getElementById("site-toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove("show");
+    }, 3200);
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).catch(() => {
+        fallbackCopyText(text);
+      });
+      return;
+    }
+    fallbackCopyText(text);
+  }
+
+  function fallbackCopyText(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch {}
+    document.body.removeChild(ta);
+  }
 
   function updateModalPhoto(idx) {
     const imgEl = document.getElementById("modal-img");
@@ -347,6 +385,7 @@
   function openPlantModal(id) {
     const plant = state.plants.find((p) => String(p.id) === String(id));
     if (!plant) return;
+    currentModalPlant = plant;
 
     const backdrop = document.getElementById("plant-modal");
     modalImages = getPlantImages(plant);
@@ -602,6 +641,19 @@
     const modalNext = document.getElementById("modal-img-next");
     if (modalPrev) modalPrev.addEventListener("click", () => updateModalPhoto(modalImgIndex - 1));
     if (modalNext) modalNext.addEventListener("click", () => updateModalPhoto(modalImgIndex + 1));
+
+    const modalKakaoBtn = document.getElementById("modal-kakao-btn");
+    if (modalKakaoBtn) {
+      modalKakaoBtn.addEventListener("click", () => {
+        if (!currentModalPlant) return;
+        const priceStr = window.DiveInStore.formatPrice(currentModalPlant.price);
+        const inquiryText = currentModalPlant.soldOut
+          ? `[다이브인플라워 문의] ${currentModalPlant.title} (${priceStr} / 판매완료) 재입고 문의드립니다.`
+          : `[다이브인플라워 문의] ${currentModalPlant.title} (${priceStr}) 문의드립니다.`;
+        copyTextToClipboard(inquiryText);
+        showSiteToast(`"${currentModalPlant.title}" 복사 완료! 카카오 채팅창에 붙여넣기 해주세요.`);
+      });
+    }
 
     modalBackdrop.addEventListener("click", (e) => {
       if (e.target === modalBackdrop) closePlantModal();
