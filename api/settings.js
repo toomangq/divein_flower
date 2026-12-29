@@ -1,5 +1,22 @@
 import { getRedis, isAuthorizedRequest, KEY_SETTINGS } from "../lib/vercel-store.mjs";
 
+function sanitizeCurations(list) {
+  if (!Array.isArray(list)) return undefined;
+  return list
+    .filter((c) => c && typeof c === "object")
+    .slice(0, 20)
+    .map((c) => ({
+      id: String(c.id || Date.now()).slice(0, 64),
+      eyebrow: String(c.eyebrow || "").trim().slice(0, 80),
+      title: String(c.title || "").trim().slice(0, 120),
+      desc: String(c.desc || "").trim().slice(0, 600),
+      ctaText: String(c.ctaText || "큐레이션 식물 보러가기 →").trim().slice(0, 80),
+      plantIds: Array.isArray(c.plantIds)
+        ? c.plantIds.map((id) => String(id).trim()).filter(Boolean).slice(0, 40)
+        : []
+    }));
+}
+
 export async function GET(request) {
   try {
     const url = new URL(request.url);
@@ -12,7 +29,7 @@ export async function GET(request) {
       return Response.json({ season: "auto" }, { headers });
     }
     const settings = await redis.get(KEY_SETTINGS);
-    return Response.json(settings && settings.season ? settings : { season: "auto" }, { headers });
+    return Response.json(settings && typeof settings === "object" ? settings : { season: "auto" }, { headers });
   } catch (err) {
     console.error("GET /api/settings error:", err);
     return Response.json({ season: "auto" });
@@ -32,13 +49,26 @@ export async function PUT(request) {
       );
     }
     const body = await request.json();
+    const existing = (await redis.get(KEY_SETTINGS)) || { season: "auto" };
     const allowed = ["auto", "spring", "summer", "autumn", "winter"];
-    const season = allowed.includes(body.season) ? body.season : "auto";
-    const next = { season, updatedAt: Date.now() };
+    const next = {
+      ...existing,
+      updatedAt: Date.now()
+    };
+    if (body.season !== undefined) {
+      next.season = allowed.includes(body.season) ? body.season : "auto";
+    }
+    if (body.activeCurationId !== undefined) {
+      next.activeCurationId = body.activeCurationId === null ? "" : String(body.activeCurationId).slice(0, 64);
+    }
+    const cleanCurations = sanitizeCurations(body.curations);
+    if (cleanCurations !== undefined) {
+      next.curations = cleanCurations;
+    }
     await redis.set(KEY_SETTINGS, next);
     return Response.json({ ok: true, settings: next });
   } catch (err) {
     console.error("PUT /api/settings error:", err);
-    return Response.json({ error: err.message }, { status: 500 });
+    return Response.json({ error: err.message }, { status: 400 });
   }
 }

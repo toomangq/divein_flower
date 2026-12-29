@@ -288,6 +288,82 @@
       gap: 6px;
     }
     .url-add-row input { flex: 1; }
+    .curation-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .curation-item-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-hairline);
+    }
+    .curation-item-row.is-active {
+      border-color: var(--brand-blue);
+      background: var(--brand-blue-soft);
+    }
+    .curation-item-meta {
+      min-width: 180px;
+      flex: 1;
+    }
+    .curation-item-eyebrow {
+      font-size: 11px;
+      color: var(--brand-blue);
+      font-weight: 600;
+    }
+    .curation-item-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-top: 2px;
+    }
+    .curation-item-count {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .curation-picker-box {
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-page);
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .picker-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 7px;
+      border: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--ink-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .picker-item:hover { border-color: var(--brand-blue); }
+    .picker-item img {
+      width: 26px;
+      height: 26px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .picker-item span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    @media (max-width: 640px) {
+      .curation-picker-box { grid-template-columns: 1fr; }
+    }
     .preview-stage {
       max-width: 260px;
       margin: 0 auto;
@@ -562,6 +638,31 @@
                 <textarea id="f-desc" rows="4" required placeholder="식물의 매력, 키우는 팁, 어울리는 공간 등을 자유롭게 작성해 주세요."></textarea>
               </div>
 
+              <div class="field">
+                <label for="f-light">☀️ 햇빛 (광량)</label>
+                <select id="f-light" class="select-pill">
+                  <option value="양지">양지</option>
+                  <option value="반양지" selected>반양지</option>
+                  <option value="반음지">반음지</option>
+                  <option value="음지">음지</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="f-water">💧 물주기</label>
+                <input id="f-water" type="text" placeholder="예: 주 1~2회 (겉흙 2~3cm 마르면)" />
+              </div>
+
+              <div class="field">
+                <label for="f-temp">🌡️ 적정온도 (최저온도)</label>
+                <input id="f-temp" type="text" placeholder="예: 18~26°C (최저 10°C)" />
+              </div>
+
+              <div class="field">
+                <label for="f-note">✦ 기타 관리 팁</label>
+                <input id="f-note" type="text" placeholder="예: 통풍 중요, 과습 주의" />
+              </div>
+
               <div class="field full">
                 <button id="submit-plant-btn" type="submit" class="btn-primary" style="justify-content:center;">
                   ✦ 게시물 등록하고 홈페이지에 바로 반영하기
@@ -626,6 +727,61 @@
             </section>
           </div>
         </div>
+
+        <!-- MAIN CURATION MANAGER -->
+        <section id="curation-manager" class="panel-card admin-table-wrap">
+          <div class="panel-title" style="flex-wrap:wrap;">
+            <span>✨ 메인 Curation 관리 (메인 상단 노출 설정)</span>
+            <button id="curation-hide-btn" class="mini-btn" type="button">🚫 메인에 Curation 숨기기</button>
+          </div>
+          <p style="margin:-8px 0 16px; font-size:13px; color:var(--ink-muted);">
+            여러 개의 Curation을 만들어두고, 메인 화면에 띄울 Curation을 선택할 수 있습니다. 아무것도 선택하지 않으면(숨기기) 메인에서 Curation 칸이 사라집니다.
+          </p>
+
+          <div id="curation-list" class="curation-card-list"></div>
+
+          <div style="border-top:1px solid var(--border-hairline); padding-top:20px; margin-top:10px;">
+            <h3 class="panel-title" style="font-size:15px;">
+              <span id="curation-form-title">+ 새 Curation 만들기</span>
+              <button id="curation-cancel-btn" class="mini-btn" type="button" style="display:none;">수정 취소</button>
+            </h3>
+
+            <form id="curation-form" class="form-grid">
+              <input id="c-edit-id" type="hidden" />
+
+              <div class="field">
+                <label for="c-eyebrow">상단 소제목 (Eyebrow) *</label>
+                <input id="c-eyebrow" type="text" required placeholder="예: Winter Curation" />
+              </div>
+
+              <div class="field">
+                <label for="c-title">메인 제목 (Title) *</label>
+                <input id="c-title" type="text" required placeholder="예: dive in winter special" />
+              </div>
+
+              <div class="field full">
+                <label for="c-desc">설명 문구 *</label>
+                <textarea id="c-desc" rows="3" required placeholder="큐레이션 소개 문구를 입력하세요."></textarea>
+              </div>
+
+              <div class="field full">
+                <label for="c-cta">버튼 문구</label>
+                <input id="c-cta" type="text" placeholder="예: 큐레이션 식물 보러가기 →" />
+              </div>
+
+              <div class="field full">
+                <label>이 Curation에 포함할 식물 선택 (<span id="c-selected-count">0</span>개 선택됨)</label>
+                <input id="c-plant-search" type="search" placeholder="식물 이름으로 검색해서 체크하세요..." style="margin-bottom:8px;" />
+                <div id="c-plant-picker" class="curation-picker-box"></div>
+              </div>
+
+              <div class="field full">
+                <button id="c-submit-btn" type="submit" class="btn-primary">✦ Curation 저장하기</button>
+              </div>
+            </form>
+            <div id="curation-toast" class="form-toast" role="status"></div>
+          </div>
+        </section>
 
         <!-- EXISTING POSTS MANAGER -->
         <section class="panel-card admin-table-wrap">

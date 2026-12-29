@@ -184,10 +184,22 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     try {
-      const body = JSON.parse(await readBody(req, 4096));
+      const body = JSON.parse(await readBody(req, 65536));
+      let existing = { season: "auto" };
+      if (fs.existsSync(SETTINGS_FILE)) {
+        try { existing = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")); } catch (_) {}
+      }
       const allowed = ["auto", "spring", "summer", "autumn", "winter"];
-      const season = allowed.includes(body.season) ? body.season : "auto";
-      const next = { season, updatedAt: Date.now() };
+      const next = { ...existing, updatedAt: Date.now() };
+      if (body.season !== undefined) {
+        next.season = allowed.includes(body.season) ? body.season : "auto";
+      }
+      if (body.activeCurationId !== undefined) {
+        next.activeCurationId = body.activeCurationId === null ? "" : String(body.activeCurationId);
+      }
+      if (Array.isArray(body.curations)) {
+        next.curations = body.curations;
+      }
       fs.writeFileSync(SETTINGS_FILE, JSON.stringify(next, null, 2), "utf8");
       sendJson(res, 200, { ok: true, settings: next });
     } catch (err) {

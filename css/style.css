@@ -749,11 +749,30 @@ a { color: inherit; }
 
 .catalog-meta {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   font-size: 12.5px;
   color: var(--ink-subtle);
   margin-bottom: 22px;
+}
+
+.curation-active-chip {
+  appearance: none;
+  border: 1px solid var(--brand-blue);
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+  padding: 4px 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.curation-active-chip:hover {
+  background: var(--brand-blue);
+  color: #ffffff;
 }
 
 /* ---------- COLLECTION EDITORIAL STACK (hoji.kr 1:2 Hairline Rows) ---------- */
@@ -1141,23 +1160,78 @@ a { color: inherit; }
   padding: 3px 9px;
 }
 
+.modal-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.modal-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 140px;
+}
+
 .modal-title {
   margin: 0;
   font-size: 1.45rem;
   font-weight: 600;
   color: var(--ink-primary);
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .modal-price {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 500;
   color: var(--ink-body);
 }
 
+.modal-meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  max-width: 220px;
+  padding-top: 3px;
+}
+
+.meta-pill {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-body);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  padding: 3px 8px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.meta-pill.pet-safe {
+  color: #0f766e;
+  background: #f0fdfa;
+  border-color: #99f6e4;
+}
+
+.modal-care-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--brand-blue);
+  margin-top: 4px;
+  margin-bottom: -8px;
+}
+
 .modal-desc {
   margin: 4px 0;
-  font-size: 14px;
+  font-size: 13.8px;
   color: var(--ink-muted);
   line-height: 1.8;
 }
@@ -1170,10 +1244,11 @@ a { color: inherit; }
 }
 
 .spec-chip {
-  padding: 11px 12px;
+  padding: 12px 13px;
   border-right: 1px solid var(--border-hairline);
   border-bottom: 1px solid var(--border-hairline);
-  font-size: 13px;
+  font-size: 12.8px;
+  line-height: 1.5;
   color: var(--ink-primary);
 }
 
@@ -1181,8 +1256,13 @@ a { color: inherit; }
   display: block;
   font-size: 10.5px;
   color: var(--ink-subtle);
-  letter-spacing: 0.08em;
-  margin-bottom: 2px;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+.spec-chip strong {
+  font-weight: 500;
+  word-break: keep-all;
 }
 
 .care-card-promo {
@@ -1380,6 +1460,7 @@ a { color: inherit; }
   .modal-media { min-height: auto; max-height: none; }
   .modal-main-stage { min-height: 240px; height: 280px; }
   .modal-content { padding: 20px 18px 28px; }
+  .modal-meta-tags { justify-content: flex-start; max-width: none; }
 
   .top-sections-flow {
     display: flex;

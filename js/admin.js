@@ -2,8 +2,11 @@
 
 (function () {
   let plants = [];
+  let settings = null;
   let searchQuery = "";
   let currentImages = [];
+  let curationSelectedIds = new Set();
+  let curationPickerQuery = "";
   const MAX_IMAGES = 4;
 
   const els = {
@@ -28,13 +31,32 @@
     nonToxic: document.getElementById("f-nontoxic"),
     soldOut: document.getElementById("f-soldout"),
     desc: document.getElementById("f-desc"),
+    light: document.getElementById("f-light"),
+    water: document.getElementById("f-water"),
+    temp: document.getElementById("f-temp"),
+    note: document.getElementById("f-note"),
     preview: document.getElementById("live-preview"),
     list: document.getElementById("admin-list"),
     totalCount: document.getElementById("admin-total-count"),
     adminSearch: document.getElementById("admin-search"),
     toast: document.getElementById("admin-toast"),
     syncText: document.getElementById("sync-text"),
-    themeToast: document.getElementById("theme-toast")
+    themeToast: document.getElementById("theme-toast"),
+    curationList: document.getElementById("curation-list"),
+    curationHideBtn: document.getElementById("curation-hide-btn"),
+    curationForm: document.getElementById("curation-form"),
+    curationFormTitle: document.getElementById("curation-form-title"),
+    curationCancelBtn: document.getElementById("curation-cancel-btn"),
+    cEditId: document.getElementById("c-edit-id"),
+    cEyebrow: document.getElementById("c-eyebrow"),
+    cTitle: document.getElementById("c-title"),
+    cDesc: document.getElementById("c-desc"),
+    cCta: document.getElementById("c-cta"),
+    cPlantSearch: document.getElementById("c-plant-search"),
+    cPlantPicker: document.getElementById("c-plant-picker"),
+    cSelectedCount: document.getElementById("c-selected-count"),
+    cSubmitBtn: document.getElementById("c-submit-btn"),
+    curationToast: document.getElementById("curation-toast")
   };
 
   function showToast(msg) {
@@ -278,6 +300,11 @@
       els.nonToxic.checked = !!p.nonToxic;
       els.soldOut.checked = !!p.soldOut;
       els.desc.value = p.description || "";
+      const fallbackCare = (window.DEFAULT_CARE_BY_ID && window.DEFAULT_CARE_BY_ID[String(p.id)]) || {};
+      if (els.light) els.light.value = p.light || fallbackCare.light || "반양지";
+      if (els.water) els.water.value = p.water || fallbackCare.water || "";
+      if (els.temp) els.temp.value = p.temp || fallbackCare.temp || "";
+      if (els.note) els.note.value = p.note || fallbackCare.note || "";
       currentImages = getPlantImages(p);
       renderPhotoSlots();
 
@@ -399,9 +426,137 @@
     });
   }
 
+  function showCurationToast(msg) {
+    if (!els.curationToast) return;
+    els.curationToast.textContent = msg;
+    els.curationToast.classList.add("show");
+    clearTimeout(showCurationToast._t);
+    showCurationToast._t = setTimeout(() => els.curationToast.classList.remove("show"), 4000);
+  }
+
+  function renderCurationPlantPicker() {
+    if (!els.cPlantPicker) return;
+    if (els.cSelectedCount) els.cSelectedCount.textContent = curationSelectedIds.size;
+    const q = curationPickerQuery.trim().toLowerCase();
+    const list = q
+      ? plants.filter((p) => (p.title || "").toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q))
+      : plants;
+
+    els.cPlantPicker.innerHTML = list.map((p) => {
+      const id = String(p.id);
+      const checked = curationSelectedIds.has(id) ? "checked" : "";
+      const thumb = escapeHtml(getPlantImages(p)[0] || "assets/logo-clean.png");
+      return `
+        <label class="picker-item">
+          <input type="checkbox" data-pick-id="${escapeHtml(id)}" ${checked} />
+          <img src="${thumb}" alt="" referrerpolicy="no-referrer" />
+          <span>${escapeHtml(p.title)}</span>
+        </label>
+      `;
+    }).join("");
+
+    els.cPlantPicker.querySelectorAll("input[data-pick-id]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const pid = cb.dataset.pickId;
+        if (cb.checked) curationSelectedIds.add(pid);
+        else curationSelectedIds.delete(pid);
+        if (els.cSelectedCount) els.cSelectedCount.textContent = curationSelectedIds.size;
+      });
+    });
+  }
+
+  function resetCurationForm() {
+    if (!els.curationForm) return;
+    els.curationForm.reset();
+    els.cEditId.value = "";
+    curationSelectedIds = new Set();
+    els.curationFormTitle.textContent = "+ 새 Curation 만들기";
+    els.cSubmitBtn.textContent = "✦ Curation 저장하기";
+    els.curationCancelBtn.style.display = "none";
+    renderCurationPlantPicker();
+  }
+
+  function renderCurationList() {
+    if (!els.curationList || !settings) return;
+    const curations = Array.isArray(settings.curations) ? settings.curations : [];
+    const activeId = String(settings.activeCurationId || "");
+
+    if (els.curationHideBtn) {
+      const isHidden = activeId === "";
+      els.curationHideBtn.style.borderColor = isHidden ? "var(--brand-blue)" : "";
+      els.curationHideBtn.style.color = isHidden ? "var(--brand-blue)" : "";
+      els.curationHideBtn.textContent = isHidden ? "✓ 현재 메인 Curation 숨김 상태" : "🚫 메인에 Curation 숨기기";
+    }
+
+    if (curations.length === 0) {
+      els.curationList.innerHTML = `<div style="padding:14px; border:1px dashed var(--border-hairline); font-size:13px; color:var(--ink-muted);">등록된 Curation이 없습니다. 아래에서 새로 만들어 보세요.</div>`;
+      return;
+    }
+
+    els.curationList.innerHTML = curations.map((c) => {
+      const isAct = String(c.id) === activeId;
+      const safeId = escapeHtml(c.id);
+      const count = Array.isArray(c.plantIds) ? c.plantIds.length : 0;
+      return `
+        <div class="curation-item-row ${isAct ? "is-active" : ""}">
+          <div class="curation-item-meta">
+            <div class="curation-item-eyebrow">${escapeHtml(c.eyebrow || "Curation")} ${isAct ? "· ★ 메인 노출 중" : ""}</div>
+            <div class="curation-item-title">${escapeHtml(c.title)}</div>
+            <div class="curation-item-count">선택된 식물 ${count}개 · ${escapeHtml((c.desc || "").slice(0, 48))}${(c.desc || "").length > 48 ? "…" : ""}</div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="mini-btn" data-c-act="activate" data-c-id="${safeId}" ${isAct ? 'style="background:var(--brand-blue);color:#fff;border-color:var(--brand-blue);"' : ""}>
+              ${isAct ? "노출 중" : "메인 노출"}
+            </button>
+            <button type="button" class="mini-btn" data-c-act="edit" data-c-id="${safeId}">수정</button>
+            <button type="button" class="mini-btn danger" data-c-act="delete" data-c-id="${safeId}">삭제</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    els.curationList.querySelectorAll("button[data-c-act]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const act = btn.dataset.cAct;
+        const cid = btn.dataset.cId;
+        const list = Array.isArray(settings.curations) ? settings.curations.slice() : [];
+        const idx = list.findIndex((c) => String(c.id) === String(cid));
+        if (idx === -1) return;
+
+        if (act === "activate") {
+          const res = await window.DiveInStore.saveSettings({ activeCurationId: cid, curations: list });
+          settings = res.settings || { ...settings, activeCurationId: cid };
+          renderCurationList();
+          showCurationToast(`'${list[idx].title}' Curation이 메인 화면에 노출됩니다!`);
+        } else if (act === "edit") {
+          const item = list[idx];
+          els.cEditId.value = item.id;
+          els.cEyebrow.value = item.eyebrow || "";
+          els.cTitle.value = item.title || "";
+          els.cDesc.value = item.desc || "";
+          els.cCta.value = item.ctaText || "";
+          curationSelectedIds = new Set((item.plantIds || []).map(String));
+          els.curationFormTitle.textContent = `✎ Curation 수정 중: ${item.title}`;
+          els.cSubmitBtn.textContent = "✦ 수정 내용 저장하기";
+          els.curationCancelBtn.style.display = "inline-block";
+          renderCurationPlantPicker();
+          els.curationForm.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else if (act === "delete") {
+          if (!confirm(`'${list[idx].title}' Curation을 삭제하시겠습니까?`)) return;
+          const removed = list.splice(idx, 1)[0];
+          const nextActive = String(settings.activeCurationId) === String(cid) ? "" : settings.activeCurationId;
+          const res = await window.DiveInStore.saveSettings({ activeCurationId: nextActive, curations: list });
+          settings = res.settings || { ...settings, activeCurationId: nextActive, curations: list };
+          renderCurationList();
+          showCurationToast(`'${removed.title}' Curation이 삭제되었습니다.`);
+        }
+      });
+    });
+  }
+
   async function init() {
-    const pref = await window.DiveInStore.loadSeasonPref(true);
-    applyAdminSeasonUI(pref);
+    settings = await window.DiveInStore.loadSettings(true);
+    applyAdminSeasonUI(settings.season || "auto");
 
     // Check auth status before revealing studio
     const status = await checkExistingSession();
@@ -427,9 +582,15 @@
       const res = await verifyLogin(pw);
       if (res.ok) {
         unlockUI();
-        const loadedAfter = await window.DiveInStore.loadPlants(true);
+        const [loadedAfter, freshSettings] = await Promise.all([
+          window.DiveInStore.loadPlants(true),
+          window.DiveInStore.loadSettings(true)
+        ]);
         plants = loadedAfter.plants;
+        settings = freshSettings;
         renderList();
+        renderCurationList();
+        renderCurationPlantPicker();
       } else {
         lockErr.textContent = res.error;
         lockCard.classList.remove("shake");
@@ -497,6 +658,8 @@
         ? "서버 DB 실시간 연결됨"
         : "기본 카탈로그 / 브라우저 저장소 모드";
       renderList();
+      renderCurationList();
+      renderCurationPlantPicker();
     }
     renderPhotoSlots();
     renderPreview();
@@ -572,6 +735,10 @@
         nonToxic: els.nonToxic.checked,
         soldOut: els.soldOut.checked,
         description: els.desc.value.trim(),
+        light: els.light ? els.light.value : "반양지",
+        water: els.water ? els.water.value.trim() : "",
+        temp: els.temp ? els.temp.value.trim() : "",
+        note: els.note ? els.note.value.trim() : "",
         image: currentImages[0],
         images: currentImages.slice(0, MAX_IMAGES)
       };
@@ -610,6 +777,57 @@
         }
       });
     });
+
+    // Curation manager events
+    if (els.curationHideBtn) {
+      els.curationHideBtn.addEventListener("click", async () => {
+        const res = await window.DiveInStore.saveSettings({ activeCurationId: "" });
+        settings = res.settings || { ...settings, activeCurationId: "" };
+        renderCurationList();
+        showCurationToast("메인 화면에서 Curation 섹션이 숨김 처리되었습니다.");
+      });
+    }
+
+    if (els.cPlantSearch) {
+      els.cPlantSearch.addEventListener("input", (e) => {
+        curationPickerQuery = e.target.value;
+        renderCurationPlantPicker();
+      });
+    }
+
+    if (els.curationCancelBtn) {
+      els.curationCancelBtn.addEventListener("click", resetCurationForm);
+    }
+
+    if (els.curationForm) {
+      els.curationForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const cid = els.cEditId.value || `cur-${Date.now()}`;
+        const nextItem = {
+          id: cid,
+          eyebrow: els.cEyebrow.value.trim(),
+          title: els.cTitle.value.trim(),
+          desc: els.cDesc.value.trim(),
+          ctaText: els.cCta.value.trim() || "큐레이션 식물 보러가기 →",
+          plantIds: Array.from(curationSelectedIds)
+        };
+        const list = Array.isArray(settings && settings.curations) ? settings.curations.slice() : [];
+        const existingIdx = list.findIndex((c) => String(c.id) === String(cid));
+        if (existingIdx >= 0) {
+          list[existingIdx] = nextItem;
+        } else {
+          list.unshift(nextItem);
+        }
+        const res = await window.DiveInStore.saveSettings({
+          curations: list,
+          activeCurationId: existingIdx >= 0 ? settings.activeCurationId : cid
+        });
+        settings = res.settings || { ...settings, curations: list };
+        renderCurationList();
+        resetCurationForm();
+        showCurationToast(`'${nextItem.title}' Curation이 저장되었습니다!`);
+      });
+    }
 
     // Export JSON
     document.getElementById("export-json-btn").addEventListener("click", () => {

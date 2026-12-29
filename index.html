@@ -161,6 +161,7 @@
 
         <div class="catalog-meta">
           <span id="catalog-count">불러오는 중...</span>
+          <button id="clear-curation-filter" class="curation-active-chip" type="button" style="display:none;"></button>
         </div>
 
         <div id="plant-grid" class="plant-grid"></div>
@@ -310,15 +311,23 @@
       </div>
       <div class="modal-content">
         <div id="modal-tags" class="modal-tags-row"></div>
-        <h3 id="modal-title" class="modal-title"></h3>
-        <div id="modal-price" class="modal-price"></div>
+
+        <div class="modal-head-row">
+          <div class="modal-title-group">
+            <h3 id="modal-title" class="modal-title"></h3>
+            <div id="modal-price" class="modal-price"></div>
+          </div>
+          <div id="modal-meta-tags" class="modal-meta-tags"></div>
+        </div>
+
         <p id="modal-desc" class="modal-desc"></p>
 
+        <div class="modal-care-label">CARE GUIDE</div>
         <div class="modal-specs">
-          <div class="spec-chip"><span>CATEGORY</span><strong id="modal-spec-cat"></strong></div>
-          <div class="spec-chip"><span>DIFFICULTY</span><strong id="modal-spec-diff"></strong></div>
-          <div class="spec-chip"><span>SIZE / HEIGHT</span><strong id="modal-spec-height"></strong></div>
-          <div class="spec-chip"><span>PET SAFETY</span><strong id="modal-spec-pet"></strong></div>
+          <div class="spec-chip"><span>☀️ 햇빛 · LIGHT</span><strong id="modal-care-light"></strong></div>
+          <div class="spec-chip"><span>💧 물주기 · WATER</span><strong id="modal-care-water"></strong></div>
+          <div class="spec-chip"><span>🌡️ 적정온도 · TEMP</span><strong id="modal-care-temp"></strong></div>
+          <div class="spec-chip"><span>✦ 기타 · NOTE</span><strong id="modal-care-note"></strong></div>
         </div>
 
         <div style="margin-top:8px;">
