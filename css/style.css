@@ -1661,12 +1661,13 @@ a { color: inherit; }
   }
 }
 
-/* ---------- SEASONAL MASCOT ANIMATION (Curation Right-Hand White Space) ---------- */
+/* ---------- SEASONAL MASCOT ANIMATION (Desktop: Large Above Curation · Mobile: Right White Space) ---------- */
 .split-copy-head {
   display: flex;
+  flex-direction: column-reverse;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
+  justify-content: flex-start;
+  gap: 20px;
   width: 100%;
 }
 
@@ -1676,15 +1677,15 @@ a { color: inherit; }
 }
 
 .split-season-mascot {
-  width: 96px;
-  height: 96px;
+  width: 184px;
+  height: 184px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   background: transparent;
   pointer-events: none;
-  margin-top: -8px;
+  margin-left: -14px;
 }
 
 .split-season-mascot svg {
@@ -1692,6 +1693,22 @@ a { color: inherit; }
   height: 100%;
   display: block;
   overflow: visible;
+}
+
+@media (max-width: 1024px) {
+  .split-copy-head {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .split-season-mascot {
+    width: 96px;
+    height: 96px;
+    margin-left: 0;
+    margin-top: -6px;
+  }
 }
 
 @media (max-width: 780px) {
