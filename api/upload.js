@@ -1,5 +1,5 @@
 import { put } from "@vercel/blob";
-import { isAuthorizedRequest } from "../lib/vercel-store.mjs";
+import { getBlobToken, isAuthorizedRequest } from "../lib/vercel-store.mjs";
 
 export async function POST(request) {
   try {
@@ -13,7 +13,8 @@ export async function POST(request) {
     }
 
     // If Vercel Blob is connected, store in Blob CDN; otherwise fallback gracefully to compressed dataUrl
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    const blobToken = getBlobToken();
+    if (!blobToken) {
       return Response.json({ ok: true, url: dataUrl, storage: "inline" });
     }
 
@@ -29,7 +30,8 @@ export async function POST(request) {
 
     const blob = await put(blobPath, buffer, {
       access: "public",
-      contentType
+      contentType,
+      token: blobToken
     });
 
     return Response.json({ ok: true, url: blob.url, storage: "blob" });

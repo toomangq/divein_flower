@@ -1,4 +1,4 @@
-import { getAuthRecord, isAuthorizedRequest } from "../../lib/vercel-store.mjs";
+import { getAuthRecord, getBlobToken, isAuthorizedRequest } from "../../lib/vercel-store.mjs";
 
 export async function GET(request) {
   try {
@@ -7,10 +7,10 @@ export async function GET(request) {
     return Response.json({
       authenticated,
       isDefault: !!rec.isDefault,
-      blobConnected: !!process.env.BLOB_READ_WRITE_TOKEN
+      blobConnected: Boolean(getBlobToken())
     });
   } catch (err) {
     console.error("GET /api/auth/status error:", err);
-    return Response.json({ authenticated: false, isDefault: true });
+    return Response.json({ authenticated: false, isDefault: true, blobConnected: false });
   }
 }

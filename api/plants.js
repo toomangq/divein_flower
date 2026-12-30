@@ -1,5 +1,5 @@
 import { put } from "@vercel/blob";
-import { getRedis, isAuthorizedRequest, KEY_PLANTS } from "../lib/vercel-store.mjs";
+import { getBlobToken, getRedis, isAuthorizedRequest, KEY_PLANTS } from "../lib/vercel-store.mjs";
 
 function compactPlant(p) {
   if (!p || typeof p !== "object") return p;
@@ -18,7 +18,8 @@ function compactPlant(p) {
 }
 
 async function offloadInlineImagesIfBlobReady(plant) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN || !plant || typeof plant !== "object") {
+  const blobToken = getBlobToken();
+  if (!blobToken || !plant || typeof plant !== "object") {
     return compactPlant(plant);
   }
   const imgs = Array.isArray(plant.images) && plant.images.length > 0
@@ -36,7 +37,8 @@ async function offloadInlineImagesIfBlobReady(plant) {
       const blobPath = `plants/${Date.now()}_${i}.${ext}`;
       const blob = await put(blobPath, Buffer.from(match[3], "base64"), {
         access: "public",
-        contentType
+        contentType,
+        token: blobToken
       });
       imgs[i] = blob.url;
       changed = true;
