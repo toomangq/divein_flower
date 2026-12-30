@@ -305,7 +305,6 @@
 
     // 겨울 A안 · 목도리·털모자 산책 & 눈사람 + * 눈결정
     winter: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
-      <path d="M12 86 Q48 83 84 86" stroke="#e5e7eb" stroke-width="1.5" stroke-linecap="round"/>
       ${buildSnowStarSvg(17, 16, 3.3, "#60a5fa", "sm-snow-a", "-0.9s")}
       ${buildSnowStarSvg(52, 13, 3.0, "#0033E1", "sm-snow-b", "-1.8s")}
       ${buildSnowStarSvg(82, 18, 3.2, "#93c5fd", "sm-snow-a", "-2.4s")}
