@@ -132,6 +132,11 @@ function extractErrorStatus(err) {
   return 500;
 }
 
+function hasSearchStep(interaction) {
+  const steps = Array.isArray(interaction?.steps) ? interaction.steps : [];
+  return steps.some((s) => s && typeof s.type === "string" && s.type.includes("google_search"));
+}
+
 async function callGemini(ai, { model, thinkingLevel, useGoogleSearch, promptInput, timeoutMs }) {
   const payload = {
     model,
@@ -152,11 +157,6 @@ async function callGemini(ai, { model, thinkingLevel, useGoogleSearch, promptInp
     payload.tools = [{ type: "google_search" }];
   }
   return ai.interactions.create(payload, { timeout_ms: timeoutMs });
-}
-
-function hasSearchStep(interaction) {
-  const steps = Array.isArray(interaction?.steps) ? interaction.steps : [];
-  return steps.some((s) => s && typeof s.type === "string" && s.type.includes("google_search"));
 }
 
 export async function POST(request) {
@@ -201,43 +201,44 @@ export async function POST(request) {
 
     const ai = new GoogleGenAI({ apiKey });
     const promptInput = category
-      ? `구글 검색으로 아래 식물의 정확한 원예 관리 정보(광량·물주기·적정온도·최저온도)와 ASPCA 반려동물 독성 여부를 확인한 뒤, DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>\n<category>${category}</category>`
-      : `구글 검색으로 아래 식물의 정확한 원예 관리 정보(광량·물주기·적정온도·최저온도)와 ASPCA 반려동물 독성 여부를 확인한 뒤, DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>`;
+      ? `아래 식물의 정확한 원예 관리 정보(광량·물주기·적정온도·최저온도)와 ASPCA 반려동물 독성 여부를 확인해 DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>\n<category>${category}</category>`
+      : `아래 식물의 정확한 원예 관리 정보(광량·물주기·적정온도·최저온도)와 ASPCA 반려동물 독성 여부를 확인해 DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>`;
 
-    let interaction;
-    let usedModel = "gemini-helium";
+    // Ordered fallback chain: Paid/Search -> Free-tier Helium -> Free-tier Flash-Lite models
+    const candidates = [
+      { model: "gemini-helium", thinkingLevel: "low", useGoogleSearch: true, timeoutMs: 22000 },
+      { model: "gemini-helium", thinkingLevel: "low", useGoogleSearch: false, timeoutMs: 14000 },
+      { model: "gemini-3.5-flash-lite", thinkingLevel: "minimal", useGoogleSearch: false, timeoutMs: 10000 },
+      { model: "gemini-3.1-flash-lite", thinkingLevel: "minimal", useGoogleSearch: false, timeoutMs: 10000 }
+    ];
+
+    let interaction = null;
+    let usedModel = "";
     let grounded = false;
-    try {
-      // Primary: accuracy-first gemini-helium + Google Search grounding with low thinking (~6-12s, 42s budget)
-      interaction = await callGemini(ai, {
-        model: "gemini-helium",
-        thinkingLevel: "low",
-        useGoogleSearch: true,
-        promptInput,
-        timeoutMs: 42000
-      });
-      grounded = hasSearchStep(interaction);
-    } catch (primaryErr) {
-      const st = extractErrorStatus(primaryErr);
-      if (st === 403 || st === 429) {
-        throw primaryErr;
+    let lastErr = null;
+
+    for (const c of candidates) {
+      try {
+        interaction = await callGemini(ai, { ...c, promptInput });
+        if (interaction?.status && interaction.status !== "completed") {
+          throw new Error(`Incomplete status: ${interaction.status}`);
+        }
+        usedModel = c.model;
+        grounded = c.useGoogleSearch && hasSearchStep(interaction);
+        break;
+      } catch (err) {
+        lastErr = err;
+        const st = extractErrorStatus(err);
+        console.warn(`Gemini attempt failed (${c.model}, search=${c.useGoogleSearch}, status=${st}):`, err?.message || err);
+        if (st === 403) {
+          throw err; // Invalid API key won't succeed on other models
+        }
+        // On 429 (free-tier tool/model quota = 0), 400, 404, 500, 504: continue to next fallback model!
       }
-      console.warn("Google Search grounded call failed, falling back to fast model:", primaryErr?.message || primaryErr);
-      usedModel = "gemini-3.5-flash-lite";
-      interaction = await callGemini(ai, {
-        model: "gemini-3.5-flash-lite",
-        thinkingLevel: "minimal",
-        useGoogleSearch: false,
-        promptInput,
-        timeoutMs: 12000
-      });
     }
 
-    if (interaction?.status && interaction.status !== "completed") {
-      return Response.json(
-        { ok: false, error: `AI 생성이 완료되지 않았습니다. (상태: ${interaction.status})` },
-        { status: 502 }
-      );
+    if (!interaction) {
+      throw lastErr || new Error("AI 응답을 받지 못했습니다.");
     }
 
     const rawText = interaction?.output_text || "";
@@ -248,9 +249,13 @@ export async function POST(request) {
   } catch (err) {
     console.error("POST /api/ai-plant-info error:", err);
     const status = extractErrorStatus(err);
+    const safeHint = String(err?.message || "").replace(/AIza[0-9A-Za-z_-]{20,}/g, "***").slice(0, 140);
     if (status === 429) {
       return Response.json(
-        { ok: false, error: "Gemini API 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요." },
+        {
+          ok: false,
+          error: `Google AI Studio 무료 할당량 제한(429)에 걸렸습니다. AI Studio(aistudio.google.com)에서 해당 API 키의 사용량/결제(무료 티어 활성화) 상태를 확인해 주세요. (${safeHint})`
+        },
         { status: 429 }
       );
     }
@@ -267,7 +272,7 @@ export async function POST(request) {
       );
     }
     return Response.json(
-      { ok: false, error: "AI 식물 정보 생성 중 일시적인 오류가 발생했습니다. 다시 시도해 주세요." },
+      { ok: false, error: `AI 식물 정보 생성 중 오류가 발생했습니다. (${safeHint})` },
       { status: 500 }
     );
   }
