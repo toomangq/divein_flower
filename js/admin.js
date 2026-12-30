@@ -283,6 +283,66 @@
     });
   }
 
+  function hasInlineBase64Images(list) {
+    return (list || []).some((p) => {
+      if (!p) return false;
+      if (typeof p.image === "string" && p.image.startsWith("data:image/")) return true;
+      return Array.isArray(p.images) && p.images.some((s) => typeof s === "string" && s.startsWith("data:image/"));
+    });
+  }
+
+  async function runBlobMigration({ silentIfNone = false } = {}) {
+    if (!blobConnected) {
+      if (!silentIfNone) showToast("Vercel Blob 저장소가 연결되어 있지 않습니다.");
+      return;
+    }
+    if (!hasInlineBase64Images(plants)) {
+      if (!silentIfNone) {
+        const msg = "모든 식물 사진이 이미 외부/Blob URL로 최적화되어 있습니다!";
+        if (els.themeToast) {
+          els.themeToast.textContent = msg;
+          els.themeToast.classList.add("show");
+          setTimeout(() => els.themeToast.classList.remove("show"), 3600);
+        }
+        showToast(msg);
+      }
+      return;
+    }
+    try {
+      if (els.syncText) els.syncText.textContent = "기존 사진 Blob 이전 중...";
+      const token = sessionStorage.getItem(TOKEN_KEY) || "";
+      const res = await fetch("/api/migrate-images", {
+        method: "POST",
+        headers: token ? { "X-Admin-Token": token } : {}
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) {
+        if (Array.isArray(json.plants) && json.plants.length > 0) {
+          plants = json.plants;
+          try { localStorage.setItem(window.DiveInStore.STORAGE_KEY, JSON.stringify(plants)); } catch (_) {}
+          renderList();
+          renderCurationPlantPicker();
+        }
+        updateSyncPill("server");
+        if (json.migratedImages > 0) {
+          const msg = `✓ 기존 사진 ${json.migratedImages}장 (${json.migratedPlants}개 식물)을 Blob CDN으로 이전 완료했습니다!`;
+          showToast(msg);
+          if (els.themeToast) {
+            els.themeToast.textContent = msg;
+            els.themeToast.classList.add("show");
+            setTimeout(() => els.themeToast.classList.remove("show"), 5000);
+          }
+        }
+      } else {
+        updateSyncPill("server");
+        if (!silentIfNone) showToast(`⚠️ 이전 실패: ${json.error || "서버 오류"}`);
+      }
+    } catch (err) {
+      updateSyncPill("server");
+      if (!silentIfNone) showToast("이미지 이전 중 네트워크 오류가 발생했습니다.");
+    }
+  }
+
   function updateSyncPill(source) {
     if (!els.syncText) return;
     if (source === "server") {
@@ -671,6 +731,7 @@
         renderList();
         renderCurationList();
         renderCurationPlantPicker();
+        runBlobMigration({ silentIfNone: true });
       } else {
         lockErr.textContent = res.error;
         lockCard.classList.remove("shake");
@@ -738,6 +799,7 @@
       renderList();
       renderCurationList();
       renderCurationPlantPicker();
+      runBlobMigration({ silentIfNone: true });
     }
     renderPhotoSlots();
     renderPreview();
@@ -961,6 +1023,12 @@
         resetCurationForm();
         showCurationToast(`'${nextItem.title}' Curation이 저장되었습니다!`);
       });
+    }
+
+    // Manual Blob migration trigger in Theme/Backup tab
+    const migrateBtn = document.getElementById("migrate-blob-btn");
+    if (migrateBtn) {
+      migrateBtn.addEventListener("click", () => runBlobMigration({ silentIfNone: false }));
     }
 
     // Export JSON
