@@ -5,7 +5,7 @@
       "maxDuration": 30
     },
     "api/ai-plant-info.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     }
   },
   "headers": [

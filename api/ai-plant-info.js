@@ -2,6 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { checkAiRateLimit, getClientIp, isAuthorizedRequest } from "../lib/vercel-store.mjs";
 
 const ALLOWED_LIGHTS = new Set(["양지", "반양지", "반음지", "음지"]);
+const ALLOWED_CATEGORIES = new Set(["소형", "중형", "대형", "행잉/특이", "희귀식물"]);
 
 const PLANT_RESPONSE_SCHEMA = {
   type: "object",
@@ -36,7 +37,7 @@ const PLANT_RESPONSE_SCHEMA = {
 };
 
 const SYSTEM_INSTRUCTION = `당신은 부산 기장 일광의 감각적인 플라워·반려식물 샵 'DIVE IN FLOWER'의 전문 식물 큐레이터입니다.
-입력된 식물 이름을 구글 검색과 정확한 원예학·ASPCA 독성 데이터베이스 기준으로 확인하여, 아래 DIVE IN FLOWER 카탈로그 형식과 문체에 정확히 맞춰 JSON으로 작성하세요.
+입력된 식물 이름을 정확한 원예학·ASPCA 독성 데이터베이스 기준으로 판단하여, 아래 DIVE IN FLOWER 카탈로그 형식과 문체에 정확히 맞춰 JSON으로 작성하세요.
 
 [작성 규칙]
 1. description:
@@ -82,7 +83,19 @@ function parseJsonSafely(text) {
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "")
     .trim();
-  return JSON.parse(cleaned);
+  if (!cleaned) {
+    throw new Error("AI가 빈 응답을 반환했습니다.");
+  }
+  try {
+    return JSON.parse(cleaned);
+  } catch (_) {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error("AI 응답을 해석할 수 없었습니다. 다시 시도해 주세요.");
+  }
 }
 
 function sanitizePlantInfo(raw) {
@@ -109,6 +122,37 @@ function sanitizePlantInfo(raw) {
   };
 }
 
+function extractErrorStatus(err) {
+  const s = Number(err?.status || err?.statusCode || err?.code || 0);
+  if (Number.isFinite(s) && s >= 400 && s < 600) return s;
+  const msg = String(err?.message || "");
+  if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) return 429;
+  if (/401|403|API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)) return 403;
+  if (/timeout|aborted|ETIMEDOUT|504/i.test(msg)) return 504;
+  return 500;
+}
+
+async function callGeminiFast(ai, model, thinkingLevel, promptInput, timeoutMs) {
+  return ai.interactions.create(
+    {
+      model,
+      store: false,
+      system_instruction: SYSTEM_INSTRUCTION,
+      input: promptInput,
+      generation_config: {
+        thinking_level: thinkingLevel,
+        max_output_tokens: 1024
+      },
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: PLANT_RESPONSE_SCHEMA
+      }
+    },
+    { timeout_ms: timeoutMs }
+  );
+}
+
 export async function POST(request) {
   try {
     if (!(await isAuthorizedRequest(request))) {
@@ -123,7 +167,7 @@ export async function POST(request) {
       return Response.json(
         {
           ok: false,
-          error: "Vercel 환경변수에 GEMINI_API_KEY가 아직 설정되지 않았습니다. Settings → Environment Variables에 키를 등록 후 재배포해 주세요."
+          error: "Vercel 환경변수에 GEMINI_API_KEY가 아직 설정되지 않았습니다."
         },
         { status: 503 }
       );
@@ -140,7 +184,8 @@ export async function POST(request) {
 
     const body = await request.json().catch(() => ({}));
     const title = String(body.title || "").trim().slice(0, 80);
-    const category = String(body.category || "").trim().slice(0, 30);
+    const rawCat = String(body.category || "").trim();
+    const category = ALLOWED_CATEGORIES.has(rawCat) ? rawCat : "";
     if (!title) {
       return Response.json(
         { ok: false, error: "먼저 '식물 이름'을 입력해 주세요." },
@@ -150,49 +195,59 @@ export async function POST(request) {
 
     const ai = new GoogleGenAI({ apiKey });
     const promptInput = category
-      ? `식물 이름: ${title}\n카테고리 참고: ${category}\n\n위 식물의 정확한 원예 관리 정보와 ASPCA 반려동물 안전 여부를 확인해 DIVE IN FLOWER 카탈로그 JSON 형식으로 작성해 주세요.`
-      : `식물 이름: ${title}\n\n위 식물의 정확한 원예 관리 정보와 ASPCA 반려동물 안전 여부를 확인해 DIVE IN FLOWER 카탈로그 JSON 형식으로 작성해 주세요.`;
+      ? `아래 식물의 정확한 원예 관리 정보와 ASPCA 반려동물 안전 여부를 DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>\n<category>${category}</category>`
+      : `아래 식물의 정확한 원예 관리 정보와 ASPCA 반려동물 안전 여부를 DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>`;
 
     let interaction;
-    let grounded = false;
+    let usedModel = "gemini-3.5-flash-lite";
     try {
-      interaction = await ai.interactions.create({
-        model: "gemini-helium",
-        store: false,
-        system_instruction: SYSTEM_INSTRUCTION,
-        input: promptInput,
-        tools: [{ type: "google_search" }],
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: PLANT_RESPONSE_SCHEMA
-        }
-      });
-      grounded = true;
-    } catch (searchErr) {
-      console.warn("Gemini google_search + schema fallback:", searchErr?.message || searchErr);
-      interaction = await ai.interactions.create({
-        model: "gemini-helium",
-        store: false,
-        system_instruction: SYSTEM_INSTRUCTION,
-        input: promptInput,
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: PLANT_RESPONSE_SCHEMA
-        }
-      });
+      // Primary: ultra-fast gemini-3.5-flash-lite with minimal thinking (~1-2s)
+      interaction = await callGeminiFast(ai, "gemini-3.5-flash-lite", "minimal", promptInput, 12000);
+    } catch (primaryErr) {
+      const st = extractErrorStatus(primaryErr);
+      if (st === 403 || st === 429) {
+        throw primaryErr;
+      }
+      console.warn("Primary model failed, falling back to gemini-helium:", primaryErr?.message || primaryErr);
+      usedModel = "gemini-helium";
+      interaction = await callGeminiFast(ai, "gemini-helium", "low", promptInput, 14000);
     }
 
-    const rawText = interaction && interaction.output_text ? interaction.output_text : "";
+    if (interaction?.status && interaction.status !== "completed") {
+      return Response.json(
+        { ok: false, error: `AI 생성이 완료되지 않았습니다. (상태: ${interaction.status})` },
+        { status: 502 }
+      );
+    }
+
+    const rawText = interaction?.output_text || "";
     const parsed = parseJsonSafely(rawText);
     const data = sanitizePlantInfo(parsed);
 
-    return Response.json({ ok: true, data, grounded });
+    return Response.json({ ok: true, data, model: usedModel });
   } catch (err) {
     console.error("POST /api/ai-plant-info error:", err);
+    const status = extractErrorStatus(err);
+    if (status === 429) {
+      return Response.json(
+        { ok: false, error: "Gemini API 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요." },
+        { status: 429 }
+      );
+    }
+    if (status === 403) {
+      return Response.json(
+        { ok: false, error: "GEMINI_API_KEY가 올바르지 않거나 권한이 없습니다. Vercel 환경변수를 확인해 주세요." },
+        { status: 403 }
+      );
+    }
+    if (status === 504) {
+      return Response.json(
+        { ok: false, error: "AI 응답 시간이 초과되었습니다. 한 번 더 눌러 다시 시도해 주세요." },
+        { status: 504 }
+      );
+    }
     return Response.json(
-      { ok: false, error: err?.message || "AI 식물 정보 생성 중 오류가 발생했습니다." },
+      { ok: false, error: "AI 식물 정보 생성 중 일시적인 오류가 발생했습니다. 다시 시도해 주세요." },
       { status: 500 }
     );
   }

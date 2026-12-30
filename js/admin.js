@@ -10,8 +10,27 @@
   let curationHideSoldOut = false;
   let isUploadingImages = false;
   let isSavingPlant = false;
+  let isAiFilling = false;
+  let aiAbortController = null;
+  let aiRequestSeq = 0;
   let blobConnected = null;
   const MAX_IMAGES = 4;
+
+  function cancelPendingAiFill() {
+    aiRequestSeq++;
+    if (aiAbortController) {
+      try { aiAbortController.abort(); } catch (_) {}
+      aiAbortController = null;
+    }
+    isAiFilling = false;
+    if (els.aiFillBtn) {
+      els.aiFillBtn.disabled = false;
+      els.aiFillBtn.textContent = "✨ AI로 채우기";
+    }
+    if (els.submitBtn && !isUploadingImages && !isSavingPlant) {
+      els.submitBtn.disabled = false;
+    }
+  }
 
   const els = {
     form: document.getElementById("plant-form"),
@@ -115,7 +134,10 @@
   }
 
   function parsePriceInput(raw) {
-    const cleaned = String(raw ?? "").replace(/[^\d]/g, "");
+    const str = String(raw ?? "").trim();
+    if (!str || str.startsWith("-")) return NaN;
+    const beforeDecimal = str.split(".")[0];
+    const cleaned = beforeDecimal.replace(/[^\d]/g, "");
     if (!cleaned) return NaN;
     return Number(cleaned);
   }
@@ -265,6 +287,10 @@
   }
 
   async function handleFiles(fileList) {
+    if (isUploadingImages) {
+      showToast("이전 사진 업로드가 진행 중입니다. 완료 후 추가해 주세요.");
+      return;
+    }
     const files = Array.from(fileList || []).filter((f) =>
       f && (f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic)$/i.test(f.name || ""))
     );
@@ -525,6 +551,7 @@
       renderCurationPlantPicker();
       showToast(`'${plants[idx].title}' 상태가 변경되었습니다.`);
     } else if (action === "edit") {
+      cancelPendingAiFill();
       const p = plants[idx];
       els.editId.value = p.id;
       els.title.value = p.title || "";
@@ -569,6 +596,7 @@
   }
 
   function resetForm() {
+    cancelPendingAiFill();
     els.form.reset();
     els.editId.value = "";
     currentImages = [];
@@ -576,6 +604,7 @@
     els.modeTitle.textContent = "✦ 새 식물 게시물 올리기";
     els.submitBtn.textContent = "✦ 게시물 등록하고 홈페이지에 바로 반영하기";
     els.cancelEdit.style.display = "none";
+    if (els.submitStatusInline) els.submitStatusInline.classList.remove("show");
     renderPreview();
   }
 
@@ -1013,6 +1042,7 @@
     // AI Auto-Fill (fills ONLY description, light, water, temp, note, nonToxic — leaves difficulty & tags untouched)
     if (els.aiFillBtn) {
       els.aiFillBtn.addEventListener("click", async () => {
+        if (isAiFilling) return;
         const titleVal = els.title.value.trim();
         if (!titleVal) {
           showToast("⚠️ 먼저 '식물 이름'을 입력한 뒤 AI로 채우기를 눌러주세요.", true);
@@ -1033,15 +1063,20 @@
           }
         }
 
-        const origLabel = els.aiFillBtn.textContent;
+        const reqSeq = ++aiRequestSeq;
+        const targetEditId = els.editId.value;
+        aiAbortController = new AbortController();
+        isAiFilling = true;
         els.aiFillBtn.disabled = true;
-        els.aiFillBtn.textContent = "🔍 AI 검색 중...";
-        showToast(`'${titleVal}' 정보를 AI가 검색하여 작성하고 있습니다...`);
+        els.aiFillBtn.textContent = "🔍 AI 작성 중...";
+        if (els.submitBtn) els.submitBtn.disabled = true;
+        showToast(`'${titleVal}' 식물 정보를 AI가 작성하고 있습니다...`);
 
         try {
           const token = sessionStorage.getItem(TOKEN_KEY) || "";
           const res = await fetch("/api/ai-plant-info", {
             method: "POST",
+            signal: aiAbortController.signal,
             headers: {
               "Content-Type": "application/json",
               ...(token ? { "X-Admin-Token": token } : {})
@@ -1051,6 +1086,8 @@
               category: els.category ? els.category.value : ""
             })
           });
+          if (reqSeq !== aiRequestSeq || els.editId.value !== targetEditId) return;
+
           const json = await res.json().catch(() => ({}));
           if (res.status === 401) {
             lockUI("세션이 만료되었습니다. 다시 로그인해 주세요.");
@@ -1079,11 +1116,24 @@
           const petLabel = d.nonToxic ? "반려동물 안전(Non-Toxic)" : "일반 관엽(반려동물 주의)";
           showToast(`✨ '${titleVal}' AI 자동 채우기 완료! (${d.light} · ${petLabel})`);
         } catch (err) {
+          if (err && err.name === "AbortError") return;
           const errMsg = (err && err.message) || "네트워크 오류가 발생했습니다.";
           showToast(`⚠️ AI 요청 실패: ${errMsg}`, true);
+          showResultModal({
+            ok: false,
+            title: "AI 자동 채우기에 실패했습니다",
+            message: errMsg
+          });
         } finally {
-          els.aiFillBtn.disabled = false;
-          els.aiFillBtn.textContent = origLabel;
+          if (reqSeq === aiRequestSeq) {
+            aiAbortController = null;
+            isAiFilling = false;
+            els.aiFillBtn.disabled = false;
+            els.aiFillBtn.textContent = "✨ AI로 채우기";
+            if (els.submitBtn && !isUploadingImages && !isSavingPlant) {
+              els.submitBtn.disabled = false;
+            }
+          }
         }
       });
     }
@@ -1091,6 +1141,10 @@
     // Submit create or edit
     els.form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isAiFilling) {
+        showToast("AI 자동 채우기가 진행 중입니다. 잠시만 기다려 주세요.");
+        return;
+      }
       if (isUploadingImages) {
         showToast("사진 업로드가 진행 중입니다. 잠시만 기다려 주세요.");
         return;
@@ -1102,6 +1156,8 @@
         if (pendingUrl) {
           currentImages.push(pendingUrl);
           els.imageUrlAdd.value = "";
+          renderPhotoSlots();
+          renderPreview();
         } else {
           showToast("⚠️ 식물 사진을 최소 1장 이상 등록해 주세요.", true);
           els.dropZone.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1274,6 +1330,11 @@
         if (e.target === resModalBackdrop) closeResultModal();
       });
     }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && resModalBackdrop && resModalBackdrop.classList.contains("open")) {
+        closeResultModal();
+      }
+    });
 
     els.cancelEdit.addEventListener("click", resetForm);
 

@@ -110,7 +110,8 @@
     if (descEl) descEl.textContent = active.desc || "";
     if (ctaEl) ctaEl.textContent = active.ctaText || "큐레이션 식물 보러가기 →";
 
-    state.splitIndex = 0;
+    const poolLen = getSeasonalPlants().length || 1;
+    if (state.splitIndex >= poolLen) state.splitIndex = 0;
     updateSplitMedia();
   }
 
@@ -198,15 +199,19 @@
       }
     }, { passive: false });
 
-    function finishSwipe() {
+    function finishSwipe(e) {
       if (!active) return;
+      if (e && e.touches && e.touches.length > 0) return;
       active = false;
       if (feedbackEl) {
         feedbackEl.style.transition = "transform 0.2s ease";
         feedbackEl.style.transform = "";
+        setTimeout(() => {
+          if (!active && feedbackEl) feedbackEl.style.transition = "";
+        }, 220);
       }
       if (lockedAxis === "x" && Math.abs(lastDx) >= 36) {
-        suppressClickUntil = Date.now() + 350;
+        suppressClickUntil = Date.now() + 260;
         if (lastDx < 0) onNext();
         else onPrev();
       }
@@ -450,7 +455,9 @@
     ta.style.top = "-9999px";
     ta.style.left = "-9999px";
     document.body.appendChild(ta);
+    ta.focus();
     ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (_) {}
     let ok = false;
     try {
       ok = document.execCommand("copy");
@@ -599,6 +606,7 @@
 
     // Also re-sync if mobile browser restores this page from Back-Forward Cache (bfcache)
     window.addEventListener("pageshow", (e) => {
+      resetModalKakaoBtn();
       if (e.persisted) syncFromServer();
     });
 

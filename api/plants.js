@@ -9,6 +9,19 @@ import {
   normalizeImageMime
 } from "../lib/vercel-store.mjs";
 
+// Blob URLs statically referenced by index.html (never auto-delete these when plants are edited/removed)
+const PROTECTED_BLOB_URLS = new Set([
+  "https://wxyunv7ztfcs6rfc.public.blob.vercel-storage.com/plants/6395636_1798608550122_0.jpg"
+]);
+
+function filterDeletableBlobs(candidateUrls, remainingPlants) {
+  const stillReferenced = new Set(PROTECTED_BLOB_URLS);
+  for (const p of remainingPlants || []) {
+    for (const u of extractPlantImages(p)) stillReferenced.add(u);
+  }
+  return candidateUrls.filter((u) => !stillReferenced.has(u));
+}
+
 function compactPlant(p) {
   if (!p || typeof p !== "object") return p;
   const copy = { ...p };
@@ -174,8 +187,9 @@ export async function PATCH(request) {
     list[idx] = updated;
     await redis.set(KEY_PLANTS, list);
 
-    if (removedBlobs.length > 0) {
-      await deleteBlobUrls(removedBlobs);
+    const safeToDelete = filterDeletableBlobs(removedBlobs, list);
+    if (safeToDelete.length > 0) {
+      await deleteBlobUrls(safeToDelete);
     }
 
     return Response.json({ ok: true, plant: updated, count: list.length });
@@ -210,8 +224,9 @@ export async function DELETE(request) {
     await redis.set(KEY_PLANTS, next);
 
     if (target) {
+      const safeToDelete = filterDeletableBlobs(extractPlantImages(target), next);
       await Promise.all([
-        deleteBlobUrls(extractPlantImages(target)),
+        deleteBlobUrls(safeToDelete),
         pruneDeletedPlantFromCurations(redis, id)
       ]);
     }
