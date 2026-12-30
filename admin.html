@@ -196,6 +196,31 @@
       border: 1px solid var(--border-hairline);
       color: var(--brand-blue);
     }
+    .admin-top-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .stats-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-body);
+    }
+    .stats-pill strong {
+      font-family: var(--font-mono);
+      color: var(--ink-primary);
+      font-weight: 700;
+    }
+    .stats-pill .stat-sep {
+      color: var(--border-hairline);
+      margin: 0 2px;
+    }
     .rec-dot {
       width: 7px;
       height: 7px;
@@ -713,9 +738,17 @@
             <span class="eyebrow">DIVE IN FLOWER · ADMIN PUBLISHING STUDIO</span>
             <h1 class="section-title">관리자 스튜디오</h1>
           </div>
-          <div id="sync-status" class="sync-pill">
-            <span class="rec-dot"></span>
-            <span id="sync-text">저장소 연결 확인 중...</span>
+          <div class="admin-top-pills">
+            <div id="visit-stats-pill" class="stats-pill" title="메인 홈페이지 방문자 통계 (한국시간 기준)">
+              <span aria-hidden="true">👁️</span>
+              <span>누적 <strong id="stat-total">-</strong></span>
+              <span class="stat-sep">|</span>
+              <span>오늘 <strong id="stat-today">-</strong></span>
+            </div>
+            <div id="sync-status" class="sync-pill">
+              <span class="rec-dot"></span>
+              <span id="sync-text">저장소 연결 확인 중...</span>
+            </div>
           </div>
         </div>
 
@@ -1059,8 +1092,8 @@
     </div>
   </div>
 
-  <script src="data/plants-data.js?v=20261230k"></script>
-  <script src="js/cinema-engine.js?v=20261230k"></script>
-  <script src="js/admin.js?v=20261230k"></script>
+  <script src="data/plants-data.js?v=20261230l"></script>
+  <script src="js/cinema-engine.js?v=20261230l"></script>
+  <script src="js/admin.js?v=20261230l"></script>
 </body>
 </html>

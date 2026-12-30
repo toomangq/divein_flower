@@ -604,6 +604,16 @@
 
     syncFromServer();
 
+    // Count 1 visit per browser session (non-blocking, skips file:// preview)
+    if (window.location.protocol !== "file:") {
+      try {
+        if (!sessionStorage.getItem("divein_visit_counted_v1")) {
+          sessionStorage.setItem("divein_visit_counted_v1", "1");
+          fetch("/api/stats", { method: "POST", keepalive: true }).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
     // Also re-sync if mobile browser restores this page from Back-Forward Cache (bfcache)
     window.addEventListener("pageshow", (e) => {
       resetModalKakaoBtn();

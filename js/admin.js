@@ -66,6 +66,8 @@
     toast: document.getElementById("admin-toast"),
     submitStatusInline: document.getElementById("submit-status-inline"),
     syncText: document.getElementById("sync-text"),
+    statTotal: document.getElementById("stat-total"),
+    statToday: document.getElementById("stat-today"),
     themeToast: document.getElementById("theme-toast"),
     curationList: document.getElementById("curation-list"),
     curationHideBtn: document.getElementById("curation-hide-btn"),
@@ -506,6 +508,23 @@
     }
   }
 
+  async function loadVisitStats() {
+    if (!els.statTotal || !els.statToday || window.location.protocol === "file:") return;
+    try {
+      const token = sessionStorage.getItem(TOKEN_KEY) || "";
+      const res = await fetch(`/api/stats?fresh=${Date.now()}`, {
+        cache: "no-store",
+        headers: token ? { "X-Admin-Token": token } : {}
+      });
+      if (!res.ok) return;
+      const json = await res.json().catch(() => ({}));
+      if (json && json.ok) {
+        els.statTotal.textContent = Number(json.total || 0).toLocaleString("ko-KR") + "명";
+        els.statToday.textContent = Number(json.today || 0).toLocaleString("ko-KR") + "명";
+      }
+    } catch (_) {}
+  }
+
   function updateSyncPill(source) {
     if (!els.syncText) return;
     if (source === "server") {
@@ -911,6 +930,7 @@
         renderList();
         renderCurationList();
         renderCurationPlantPicker();
+        loadVisitStats();
       } else {
         lockErr.textContent = res.error;
         lockCard.classList.remove("shake");
@@ -992,6 +1012,7 @@
       renderList();
       renderCurationList();
       renderCurationPlantPicker();
+      loadVisitStats();
     }
     renderPhotoSlots();
     renderPreview();
