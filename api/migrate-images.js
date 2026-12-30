@@ -1,6 +1,24 @@
 import { put } from "@vercel/blob";
 import { getBlobToken, getRedis, isAuthorizedRequest, KEY_PLANTS } from "../lib/vercel-store.mjs";
 
+function isExternalUrl(u) {
+  return typeof u === "string" && /^https?:\/\//i.test(u) && !u.includes("blob.vercel-storage.com");
+}
+
+function isInlineUrl(u) {
+  return typeof u === "string" && u.startsWith("data:image/");
+}
+
+function extFromContentType(ct, fallbackUrl = "") {
+  const lower = String(ct || "").toLowerCase();
+  if (lower.includes("png")) return "png";
+  if (lower.includes("webp")) return "webp";
+  if (lower.includes("gif")) return "gif";
+  if (/\.png(\?|$)/i.test(fallbackUrl)) return "png";
+  if (/\.webp(\?|$)/i.test(fallbackUrl)) return "webp";
+  return "jpg";
+}
+
 export async function POST(request) {
   try {
     if (!(await isAuthorizedRequest(request))) {
@@ -15,69 +33,152 @@ export async function POST(request) {
       return Response.json({ error: "Vercel Blob 저장소가 연결되지 않았습니다." }, { status: 503 });
     }
 
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    const includeExternal = body.includeExternal !== false;
+    const batchSize = Math.min(Math.max(Number(body.batchSize) || 10, 1), 20);
+
     const current = await redis.get(KEY_PLANTS);
     if (!Array.isArray(current) || current.length === 0) {
-      return Response.json({ ok: true, migratedImages: 0, migratedPlants: 0, plants: [] });
+      return Response.json({
+        ok: true,
+        migratedImages: 0,
+        migratedPlants: 0,
+        remainingPlants: 0,
+        droppedBroken: [],
+        failed: [],
+        plants: []
+      });
     }
 
+    function needsMigration(p) {
+      if (!p || typeof p !== "object") return false;
+      const imgs = Array.isArray(p.images) && p.images.length > 0 ? p.images : (p.image ? [p.image] : []);
+      const checkFn = includeExternal ? (u) => isInlineUrl(u) || isExternalUrl(u) : isInlineUrl;
+      return imgs.some(checkFn) || checkFn(p.image);
+    }
+
+    const targets = [];
+    for (let i = 0; i < current.length; i++) {
+      if (needsMigration(current[i])) targets.push(i);
+    }
+
+    if (targets.length === 0) {
+      return Response.json({
+        ok: true,
+        migratedImages: 0,
+        migratedPlants: 0,
+        remainingPlants: 0,
+        droppedBroken: [],
+        failed: [],
+        plants: current
+      });
+    }
+
+    const batchIndices = targets.slice(0, batchSize);
+    const updated = current.slice();
     let migratedImages = 0;
     let migratedPlants = 0;
+    const droppedBroken = [];
+    const failed = [];
 
-    async function uploadDataUrl(src, plantId, idx) {
-      const match = /^data:(image\/(png|jpeg|jpg|webp));base64,(.+)$/i.exec(src || "");
-      if (!match) return src;
-      const contentType = match[1];
-      const ext = match[2].toLowerCase() === "jpeg" ? "jpg" : match[2].toLowerCase();
-      const safeId = String(plantId || "plant").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "plant";
-      const blobPath = `plants/${safeId}_${Date.now()}_${idx}.${ext}`;
-      const blob = await put(blobPath, Buffer.from(match[3], "base64"), {
-        access: "public",
-        contentType,
-        token: blobToken
-      });
-      migratedImages++;
-      return blob.url;
-    }
-
-    const updated = [];
-    for (const p of current) {
-      if (!p || typeof p !== "object") {
-        updated.push(p);
-        continue;
+    async function migrateOneImage(rawSrc, plant, idx) {
+      if (isInlineUrl(rawSrc)) {
+        const match = /^data:(image\/(png|jpeg|jpg|webp));base64,(.+)$/i.exec(rawSrc);
+        if (!match) return { url: rawSrc };
+        const contentType = match[1];
+        const ext = match[2].toLowerCase() === "jpeg" ? "jpg" : match[2].toLowerCase();
+        const safeId = String(plant.id || "plant").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "plant";
+        const blobPath = `plants/${safeId}_${Date.now()}_${idx}.${ext}`;
+        const blob = await put(blobPath, Buffer.from(match[3], "base64"), {
+          access: "public",
+          contentType,
+          token: blobToken
+        });
+        migratedImages++;
+        return { url: blob.url };
       }
 
-      const rawImgs = Array.isArray(p.images) && p.images.length > 0
-        ? p.images.slice()
-        : (p.image ? [p.image] : []);
-
-      const hasInline =
-        rawImgs.some((s) => typeof s === "string" && s.startsWith("data:image/")) ||
-        (typeof p.image === "string" && p.image.startsWith("data:image/"));
-
-      if (!hasInline) {
-        updated.push(p);
-        continue;
+      if (includeExternal && isExternalUrl(rawSrc)) {
+        const normalized = rawSrc.trim().replace("/diveinflower/600/", "/diveinflower/");
+        try {
+          const res = await fetch(normalized, {
+            headers: { "User-Agent": "DiveInFlowerBot/1.0" }
+          });
+          if (!res.ok) {
+            if (res.status === 400 || res.status === 404 || res.status === 410) {
+              return { broken: true, status: res.status, url: rawSrc };
+            }
+            failed.push({ id: plant.id, title: plant.title, idx, status: res.status });
+            return { url: rawSrc };
+          }
+          const ct = res.headers.get("content-type") || "image/jpeg";
+          const buf = Buffer.from(await res.arrayBuffer());
+          if (buf.length < 200) {
+            return { broken: true, status: "empty", url: rawSrc };
+          }
+          const ext = extFromContentType(ct, normalized);
+          const safeId = String(plant.id || "plant").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "plant";
+          const blobPath = `plants/${safeId}_${Date.now()}_${idx}.${ext}`;
+          const blob = await put(blobPath, buf, {
+            access: "public",
+            contentType: ct.startsWith("image/") ? ct.split(";")[0] : "image/jpeg",
+            token: blobToken
+          });
+          migratedImages++;
+          return { url: blob.url };
+        } catch (err) {
+          failed.push({ id: plant.id, title: plant.title, idx, error: err.message });
+          return { url: rawSrc };
+        }
       }
 
-      const nextImgs = await Promise.all(
-        rawImgs.map((src, idx) => uploadDataUrl(src, p.id, idx))
-      );
-      migratedPlants++;
-      updated.push({
-        ...p,
-        image: nextImgs[0] || "",
-        images: nextImgs
-      });
+      return { url: rawSrc };
     }
 
-    if (migratedImages > 0) {
-      await redis.set(KEY_PLANTS, updated);
-    }
+    await Promise.all(
+      batchIndices.map(async (listIdx) => {
+        const p = current[listIdx];
+        const rawImgs = Array.isArray(p.images) && p.images.length > 0
+          ? p.images.slice()
+          : (p.image ? [p.image] : []);
+
+        const results = await Promise.all(
+          rawImgs.map((src, idx) => migrateOneImage(src, p, idx))
+        );
+
+        const validUrls = results.filter((r) => !r.broken && r.url).map((r) => r.url);
+        const brokenItems = results.filter((r) => r.broken);
+
+        if (brokenItems.length > 0 && validUrls.length > 0) {
+          brokenItems.forEach((b) =>
+            droppedBroken.push({ id: p.id, title: p.title, status: b.status })
+          );
+        }
+
+        const finalImgs = validUrls.length > 0 ? validUrls : rawImgs;
+        migratedPlants++;
+        updated[listIdx] = {
+          ...p,
+          image: finalImgs[0] || "",
+          images: finalImgs
+        };
+      })
+    );
+
+    await redis.set(KEY_PLANTS, updated);
+
+    const remainingPlants = updated.filter(needsMigration).length;
 
     return Response.json({
       ok: true,
       migratedImages,
       migratedPlants,
+      remainingPlants,
+      droppedBroken,
+      failed,
       plants: updated
     });
   } catch (err) {

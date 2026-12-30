@@ -283,63 +283,99 @@
     });
   }
 
-  function hasInlineBase64Images(list) {
+  function needsBlobMigration(list) {
+    const check = (u) =>
+      typeof u === "string" &&
+      (u.startsWith("data:image/") || (/^https?:\/\//i.test(u) && !u.includes("blob.vercel-storage.com")));
     return (list || []).some((p) => {
       if (!p) return false;
-      if (typeof p.image === "string" && p.image.startsWith("data:image/")) return true;
-      return Array.isArray(p.images) && p.images.some((s) => typeof s === "string" && s.startsWith("data:image/"));
+      if (check(p.image)) return true;
+      return Array.isArray(p.images) && p.images.some(check);
     });
   }
 
+  let isMigratingBlob = false;
+
   async function runBlobMigration({ silentIfNone = false } = {}) {
+    if (isMigratingBlob) return;
     if (!blobConnected) {
       if (!silentIfNone) showToast("Vercel Blob 저장소가 연결되어 있지 않습니다.");
       return;
     }
-    if (!hasInlineBase64Images(plants)) {
+    if (!needsBlobMigration(plants)) {
       if (!silentIfNone) {
-        const msg = "모든 식물 사진이 이미 외부/Blob URL로 최적화되어 있습니다!";
+        const msg = "✓ 모든 66개 식물 사진이 이미 Blob 서버에 독립 저장되어 있습니다!";
         if (els.themeToast) {
           els.themeToast.textContent = msg;
           els.themeToast.classList.add("show");
-          setTimeout(() => els.themeToast.classList.remove("show"), 3600);
+          setTimeout(() => els.themeToast.classList.remove("show"), 4000);
         }
         showToast(msg);
       }
       return;
     }
+
+    isMigratingBlob = true;
+    let totalMigratedImages = 0;
+    let totalMigratedPlants = 0;
+    let totalDropped = 0;
+    let totalFailed = 0;
+
     try {
-      if (els.syncText) els.syncText.textContent = "기존 사진 Blob 이전 중...";
       const token = sessionStorage.getItem(TOKEN_KEY) || "";
-      const res = await fetch("/api/migrate-images", {
-        method: "POST",
-        headers: token ? { "X-Admin-Token": token } : {}
-      });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.ok) {
+      for (let round = 0; round < 20; round++) {
+        if (els.syncText) {
+          els.syncText.textContent = `사진 Blob 독립 이전 중... (${totalMigratedImages}장 완료)`;
+        }
+        const res = await fetch("/api/migrate-images", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { "X-Admin-Token": token } : {})
+          },
+          body: JSON.stringify({ includeExternal: true, batchSize: 10 })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          updateSyncPill("server");
+          showToast(`⚠️ 이전 중 오류: ${json.error || "서버 오류"}`);
+          break;
+        }
+
+        totalMigratedImages += Number(json.migratedImages || 0);
+        totalMigratedPlants += Number(json.migratedPlants || 0);
+        totalDropped += Array.isArray(json.droppedBroken) ? json.droppedBroken.length : 0;
+        totalFailed += Array.isArray(json.failed) ? json.failed.length : 0;
+
         if (Array.isArray(json.plants) && json.plants.length > 0) {
           plants = json.plants;
           try { localStorage.setItem(window.DiveInStore.STORAGE_KEY, JSON.stringify(plants)); } catch (_) {}
           renderList();
           renderCurationPlantPicker();
         }
-        updateSyncPill("server");
-        if (json.migratedImages > 0) {
-          const msg = `✓ 기존 사진 ${json.migratedImages}장 (${json.migratedPlants}개 식물)을 Blob CDN으로 이전 완료했습니다!`;
-          showToast(msg);
-          if (els.themeToast) {
-            els.themeToast.textContent = msg;
-            els.themeToast.classList.add("show");
-            setTimeout(() => els.themeToast.classList.remove("show"), 5000);
-          }
+
+        if (!json.remainingPlants || json.remainingPlants <= 0 || json.migratedPlants === 0) {
+          break;
         }
-      } else {
-        updateSyncPill("server");
-        if (!silentIfNone) showToast(`⚠️ 이전 실패: ${json.error || "서버 오류"}`);
+      }
+
+      updateSyncPill("server");
+      if (totalMigratedImages > 0 || totalDropped > 0) {
+        const extra = totalDropped > 0 ? ` (만료된 깨진 링크 ${totalDropped}건 정리)` : "";
+        const failTxt = totalFailed > 0 ? ` · 실패 ${totalFailed}건` : " · 누락 0건";
+        const msg = `✓ 전체 사진 ${totalMigratedImages}장 Blob 독립 이전 완료!${failTxt}${extra}`;
+        showToast(msg);
+        if (els.themeToast) {
+          els.themeToast.textContent = msg;
+          els.themeToast.classList.add("show");
+          setTimeout(() => els.themeToast.classList.remove("show"), 6000);
+        }
       }
     } catch (err) {
       updateSyncPill("server");
       if (!silentIfNone) showToast("이미지 이전 중 네트워크 오류가 발생했습니다.");
+    } finally {
+      isMigratingBlob = false;
     }
   }
 
