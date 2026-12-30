@@ -1660,3 +1660,78 @@ a { color: inherit; }
     gap: 6px;
   }
 }
+
+/* ---------- SEASONAL MASCOT ANIMATION (Curation Right-Hand White Space) ---------- */
+.split-copy-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+}
+
+.split-copy-titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.split-season-mascot {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  pointer-events: none;
+  margin-top: -6px;
+}
+
+.split-season-mascot svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+@media (max-width: 780px) {
+  .split-season-mascot {
+    width: 76px;
+    height: 76px;
+    margin-top: -4px;
+  }
+}
+
+@keyframes smSwaySubtle { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.8deg); } }
+@keyframes smPetalDrop { 0% { transform: translate(0, 0) rotate(0deg); opacity: 0; } 15% { opacity: 0.95; } 85% { opacity: 0.85; } 100% { transform: translate(-18px, 32px) rotate(-85deg); opacity: 0; } }
+@keyframes smBobBoat { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-4px) rotate(5deg); } }
+@keyframes smWaveLeft { 0% { transform: translateX(0); } 100% { transform: translateX(-32px); } }
+@keyframes smSparkle { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes smLeafFallA { 0% { transform: translate(0, 0) rotate(0deg); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 0.9; } 100% { transform: translate(16px, 34px) rotate(115deg); opacity: 0; } }
+@keyframes smLeafFallB { 0% { transform: translate(0, 0) rotate(0deg); opacity: 0; } 15% { opacity: 0.95; } 85% { opacity: 0.85; } 100% { transform: translate(-15px, 30px) rotate(-100deg); opacity: 0; } }
+@keyframes smBobGentle { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2.5deg); } }
+@keyframes smArmWave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-20deg); } 55% { transform: rotate(8deg); } 80% { transform: rotate(-14deg); } }
+@keyframes smScarfWave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(12deg); } }
+@keyframes smSnowFallA { 0% { transform: translate(0, -6px); opacity: 0; } 20% { opacity: 0.95; } 85% { opacity: 0.85; } 100% { transform: translate(-6px, 30px); opacity: 0; } }
+@keyframes smSnowFallB { 0% { transform: translate(0, -6px); opacity: 0; } 20% { opacity: 0.9; } 85% { opacity: 0.8; } 100% { transform: translate(7px, 28px); opacity: 0; } }
+
+.sm-branch { transform-origin: 86px 26px; animation: smSwaySubtle 3.8s ease-in-out infinite; }
+.sm-petal-drop { animation: smPetalDrop 4.0s ease-in-out infinite; }
+.sm-boat { transform-origin: 48px 50px; animation: smBobBoat 3.0s ease-in-out infinite; }
+.sm-wave-l { animation: smWaveLeft 3.0s linear infinite; }
+.sm-sparkle { animation: smSparkle 2.6s ease-in-out infinite; }
+.sm-tree-l { transform-origin: 36px 72px; animation: smSwaySubtle 4.0s ease-in-out infinite; }
+.sm-tree-r { transform-origin: 64px 74px; animation: smSwaySubtle 3.5s ease-in-out 0.7s infinite; }
+.sm-leaf-a { animation: smLeafFallA 3.8s ease-in-out infinite; }
+.sm-leaf-b { animation: smLeafFallB 4.3s ease-in-out 1.5s infinite; }
+.sm-snowman { transform-origin: 48px 80px; animation: smBobGentle 3.3s ease-in-out infinite; }
+.sm-arm { transform-origin: 62px 54px; animation: smArmWave 2.4s ease-in-out infinite; }
+.sm-scarf { transform-origin: 55px 46px; animation: smScarfWave 2.8s ease-in-out infinite; }
+.sm-snow-a { animation: smSnowFallA 3.3s linear infinite; }
+.sm-snow-b { animation: smSnowFallB 3.9s linear 1.2s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .split-season-mascot * {
+    animation: none !important;
+  }
+}

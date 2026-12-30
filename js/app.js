@@ -115,12 +115,98 @@
     updateSplitMedia();
   }
 
+  const SEASON_MASCOT_SVG = {
+    // 봄 4안 · 벚꽃 가지
+    spring: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+      <g class="sm-branch">
+        <path d="M88 26 Q62 30 34 44 M62 32 Q54 22 44 20 M50 37 Q42 46 30 50" stroke="#57534e" stroke-width="2.1" stroke-linecap="round"/>
+        <g transform="translate(36 42)">
+          <circle cx="0" cy="-6" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="5.5" cy="-1.5" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="3.5" cy="5" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="-3.5" cy="5" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="-5.5" cy="-1.5" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="0" cy="0" r="2.6" fill="#f472b6"/>
+        </g>
+        <g transform="translate(62 29) scale(0.85)">
+          <circle cx="0" cy="-6" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="5.5" cy="-1.5" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="3.5" cy="5" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="-3.5" cy="5" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="-5.5" cy="-1.5" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="0" cy="0" r="2.5" fill="#ec4899"/>
+        </g>
+        <circle cx="44" cy="20" r="4" fill="#fbcfe8" stroke="#f472b6" stroke-width="1.2"/>
+      </g>
+      <ellipse class="sm-petal-drop" cx="56" cy="48" rx="3.8" ry="2.1" fill="#f9a8d4" transform="rotate(-30 56 48)"/>
+      <ellipse class="sm-petal-drop" style="animation-delay:1.8s" cx="38" cy="54" rx="3.2" ry="1.8" fill="#fbcfe8" transform="rotate(20 38 54)"/>
+    </svg>`,
+
+    // 여름 4안 · 파도 위 종이배
+    summer: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+      <defs><clipPath id="smWaveClip"><rect x="10" y="50" width="76" height="32" rx="6"/></clipPath></defs>
+      <g class="sm-boat">
+        <path d="M32 54 L48 33 L64 54 Z" fill="#ffffff" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M48 33 V54" stroke="#0033E1" stroke-width="1.5"/>
+        <path d="M27 54 H69 L61 63 H35 Z" fill="#eff6ff" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
+      </g>
+      <g clip-path="url(#smWaveClip)">
+        <g class="sm-wave-l"><path d="M-24 64 Q-8 57 8 64 T40 64 T72 64 T104 64 T136 64 V86 H-24 Z" fill="#dbeafe" stroke="#0033E1" stroke-width="1.8"/></g>
+      </g>
+      <circle class="sm-sparkle" cx="26" cy="34" r="2" fill="#60a5fa"/>
+      <circle class="sm-sparkle" style="animation-delay:1s" cx="72" cy="30" r="1.8" fill="#0033E1" fill-opacity="0.5"/>
+    </svg>`,
+
+    // 가을 5안 · 단풍 & 은행나무
+    autumn: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+      <path d="M16 83 Q48 80 80 83" stroke="#e5e7eb" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M36 82 V50" stroke="#78350f" stroke-width="2.4" stroke-linecap="round"/>
+      <g class="sm-tree-l">
+        <circle cx="36" cy="36" r="15" fill="#fecaca" stroke="#dc2626" stroke-width="1.6"/>
+        <circle cx="27" cy="44" r="9" fill="#fed7aa" stroke="#ea580c" stroke-width="1.4"/>
+      </g>
+      <path d="M64 82 V56" stroke="#78350f" stroke-width="2.1" stroke-linecap="round"/>
+      <g class="sm-tree-r">
+        <path d="M64 28 C74 36 76 52 64 56 C52 52 54 36 64 28 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1.6" stroke-linejoin="round"/>
+      </g>
+      <circle class="sm-leaf-a" cx="46" cy="46" r="2.2" fill="#dc2626"/>
+      <circle class="sm-leaf-b" cx="68" cy="48" r="2.2" fill="#eab308"/>
+    </svg>`,
+
+    // 겨울 1안 · 코발트 눈사람
+    winter: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+      <path d="M22 83 Q48 80 74 83" stroke="#e5e7eb" stroke-width="1.6" stroke-linecap="round"/>
+      <circle class="sm-snow-a" cx="24" cy="24" r="2.2" fill="#93c5fd"/>
+      <circle class="sm-snow-b" cx="74" cy="20" r="2.4" fill="#bfdbfe"/>
+      <g class="sm-snowman">
+        <circle cx="48" cy="64" r="16" fill="#ffffff" stroke="#111111" stroke-width="1.9"/>
+        <circle cx="48" cy="60" r="1.6" fill="#111111"/>
+        <circle cx="48" cy="67" r="1.6" fill="#111111"/>
+        <path d="M33 58 L22 50 M26 53 L24 47" stroke="#111111" stroke-width="1.8" stroke-linecap="round"/>
+        <g class="sm-arm"><path d="M62 56 L74 46 M70 49 L73 43" stroke="#111111" stroke-width="1.8" stroke-linecap="round"/></g>
+        <circle cx="48" cy="36" r="11.5" fill="#ffffff" stroke="#111111" stroke-width="1.9"/>
+        <circle cx="44" cy="34.5" r="1.4" fill="#111111"/>
+        <circle cx="52" cy="34.5" r="1.4" fill="#111111"/>
+        <path d="M48 37.5 L54 39 L48 40 Z" fill="#f97316"/>
+        <path d="M38 45.5 Q48 49 58 45.5" stroke="#0033E1" stroke-width="4.2" stroke-linecap="round"/>
+        <path class="sm-scarf" d="M55 46 L59 56" stroke="#0033E1" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M39 27 Q48 16 57 27 Z" fill="#0033E1" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="48" cy="18" r="2.6" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+      </g>
+    </svg>`
+  };
+
   // ---------- Season Application ----------
   function applySeason(season) {
     const valid = ["spring", "summer", "autumn", "winter"];
     const target = valid.includes(season) ? season : window.DiveInStore.getAutoSeason();
     state.season = target;
     document.documentElement.setAttribute("data-season", target);
+
+    const mascotEl = document.getElementById("split-season-mascot");
+    if (mascotEl && SEASON_MASCOT_SVG[target]) {
+      mascotEl.innerHTML = SEASON_MASCOT_SVG[target];
+    }
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) themeMeta.setAttribute("content", "#ffffff");
