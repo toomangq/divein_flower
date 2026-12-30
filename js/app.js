@@ -161,6 +161,71 @@
     return available.length > 0 ? available.slice(0, 6) : state.plants.slice(0, 6);
   }
 
+  function bindHorizontalSwipe(el, { canSwipe, onNext, onPrev, feedbackEl }) {
+    if (!el) return;
+    let startX = 0;
+    let startY = 0;
+    let lastDx = 0;
+    let active = false;
+    let lockedAxis = null; // "x" | "y"
+    let suppressClickUntil = 0;
+
+    el.addEventListener("touchstart", (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      if (canSwipe && !canSwipe()) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      lastDx = 0;
+      active = true;
+      lockedAxis = null;
+      if (feedbackEl) feedbackEl.style.transition = "none";
+    }, { passive: true });
+
+    el.addEventListener("touchmove", (e) => {
+      if (!active || !e.touches || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (!lockedAxis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+        lockedAxis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+      }
+      if (lockedAxis === "x") {
+        e.preventDefault();
+        lastDx = dx;
+        if (feedbackEl) {
+          const clamped = Math.max(-72, Math.min(72, dx * 0.45));
+          feedbackEl.style.transform = `translateX(${clamped}px)`;
+        }
+      }
+    }, { passive: false });
+
+    function finishSwipe() {
+      if (!active) return;
+      active = false;
+      if (feedbackEl) {
+        feedbackEl.style.transition = "transform 0.2s ease";
+        feedbackEl.style.transform = "";
+      }
+      if (lockedAxis === "x" && Math.abs(lastDx) >= 36) {
+        suppressClickUntil = Date.now() + 350;
+        if (lastDx < 0) onNext();
+        else onPrev();
+      }
+      lockedAxis = null;
+      lastDx = 0;
+    }
+
+    el.addEventListener("touchend", finishSwipe, { passive: true });
+    el.addEventListener("touchcancel", finishSwipe, { passive: true });
+
+    // Prevent accidental tap/click right after a horizontal swipe
+    el.addEventListener("click", (e) => {
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+  }
+
   function updateSplitMedia() {
     const imgEl = document.getElementById("split-media-img");
     if (!imgEl || state.plants.length === 0) return;
@@ -567,6 +632,25 @@
         updateSplitMedia();
       });
     }
+    const splitStage = document.querySelector(".split-media");
+    const splitImg = document.getElementById("split-media-img");
+    if (splitStage) {
+      bindHorizontalSwipe(splitStage, {
+        canSwipe: () => getSeasonalPlants().length > 1,
+        onNext: () => {
+          const len = getSeasonalPlants().length || 1;
+          state.splitIndex = (state.splitIndex + 1) % len;
+          updateSplitMedia();
+        },
+        onPrev: () => {
+          const len = getSeasonalPlants().length || 1;
+          state.splitIndex = (state.splitIndex - 1 + len) % len;
+          updateSplitMedia();
+        },
+        feedbackEl: splitImg
+      });
+    }
+
     if (splitCta) {
       splitCta.addEventListener("click", () => {
         const active = getActiveCuration();
@@ -668,6 +752,17 @@
     const modalNext = document.getElementById("modal-img-next");
     if (modalPrev) modalPrev.addEventListener("click", () => updateModalPhoto(modalImgIndex - 1));
     if (modalNext) modalNext.addEventListener("click", () => updateModalPhoto(modalImgIndex + 1));
+
+    const modalStage = document.querySelector(".modal-main-stage");
+    const modalImgEl = document.getElementById("modal-img");
+    if (modalStage) {
+      bindHorizontalSwipe(modalStage, {
+        canSwipe: () => modalImages.length > 1,
+        onNext: () => updateModalPhoto(modalImgIndex + 1),
+        onPrev: () => updateModalPhoto(modalImgIndex - 1),
+        feedbackEl: modalImgEl
+      });
+    }
 
     const modalKakaoBtn = document.getElementById("modal-kakao-btn");
     if (modalKakaoBtn) {

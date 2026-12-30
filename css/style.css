@@ -1595,3 +1595,10 @@ a { color: inherit; }
 .modal-sheet {
   overscroll-behavior: contain;
 }
+
+.modal-main-stage,
+.split-media {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
