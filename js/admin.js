@@ -44,6 +44,7 @@
     totalCount: document.getElementById("admin-total-count"),
     adminSearch: document.getElementById("admin-search"),
     toast: document.getElementById("admin-toast"),
+    submitStatusInline: document.getElementById("submit-status-inline"),
     syncText: document.getElementById("sync-text"),
     themeToast: document.getElementById("theme-toast"),
     curationList: document.getElementById("curation-list"),
@@ -65,12 +66,29 @@
   };
 
   function showToast(msg, isError = false) {
-    if (!els.toast) return;
-    els.toast.textContent = msg;
-    els.toast.classList.toggle("is-error", !!isError || String(msg).startsWith("⚠️"));
-    els.toast.classList.add("show");
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => els.toast.classList.remove("show"), 4200);
+    const errFlag = !!isError || String(msg).startsWith("⚠️");
+    if (els.toast) {
+      els.toast.textContent = msg;
+      els.toast.classList.toggle("is-error", errFlag);
+      els.toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.remove("show"), 4800);
+    }
+    if (els.submitStatusInline) {
+      els.submitStatusInline.textContent = msg;
+      els.submitStatusInline.style.borderColor = errFlag ? "#dc2626" : "var(--brand-blue)";
+      els.submitStatusInline.style.background = errFlag ? "rgba(220, 38, 38, 0.08)" : "var(--brand-blue-soft)";
+      els.submitStatusInline.style.color = errFlag ? "#b91c1c" : "var(--brand-blue)";
+      els.submitStatusInline.classList.add("show");
+      clearTimeout(showToast._it);
+      showToast._it = setTimeout(() => els.submitStatusInline.classList.remove("show"), 6500);
+    }
+  }
+
+  function parsePriceInput(raw) {
+    const cleaned = String(raw ?? "").replace(/[^\d]/g, "");
+    if (!cleaned) return NaN;
+    return Number(cleaned);
   }
 
   function escapeHtml(str) {
@@ -105,38 +123,65 @@
   }
 
   function resizeImageToDataUrl(file, maxDim = 800) {
+    function drawImgToJpeg(img) {
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const c = document.createElement("canvas");
+      c.width = width;
+      c.height = height;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      return c.toDataURL("image/jpeg", 0.78);
+    }
+
+    function decodeViaFileReader() {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("사진 파일을 읽지 못했습니다. 다시 선택해 주세요."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => {
+            if (/\.heic$/i.test(file.name || "") || /heic/i.test(file.type || "")) {
+              reject(new Error("HEIC 형식은 이 브라우저에서 지원되지 않습니다. JPG 또는 PNG로 변환해 올려주세요."));
+            } else {
+              reject(new Error("이미지를 읽을 수 없습니다. 다른 사진 파일로 시도해 주세요."));
+            }
+          };
+          img.onload = () => {
+            try { resolve(drawImgToJpeg(img)); } catch (err) { reject(err); }
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     return new Promise((resolve, reject) => {
-      const objectUrl = URL.createObjectURL(file);
+      let objectUrl = "";
+      try {
+        objectUrl = URL.createObjectURL(file);
+      } catch (_) {
+        decodeViaFileReader().then(resolve, reject);
+        return;
+      }
       const img = new Image();
       img.onerror = () => {
         URL.revokeObjectURL(objectUrl);
-        if (/\.heic$/i.test(file.name || "") || /heic/i.test(file.type || "")) {
-          reject(new Error("HEIC 형식은 이 브라우저에서 지원되지 않습니다. JPG 또는 PNG로 변환해 올려주세요."));
-        } else {
-          reject(new Error("이미지를 읽을 수 없습니다. 다른 사진 파일로 시도해 주세요."));
-        }
+        decodeViaFileReader().then(resolve, reject);
       };
       img.onload = () => {
         try {
-          let { width, height } = img;
-          if (width > maxDim || height > maxDim) {
-            if (width >= height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-          const c = document.createElement("canvas");
-          c.width = width;
-          c.height = height;
-          const ctx = c.getContext("2d");
-          // Fill white background so transparent PNGs never turn solid black in JPEG
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, width, height);
-          ctx.drawImage(img, 0, 0, width, height);
-          resolve(c.toDataURL("image/jpeg", 0.78));
+          resolve(drawImgToJpeg(img));
         } catch (err) {
           reject(err);
         } finally {
@@ -236,8 +281,9 @@
 
   function renderPreview() {
     const title = els.title.value.trim() || "새 반려식물 이름";
-    const hasPrice = els.price.value.trim() !== "";
-    const priceLabel = hasPrice ? window.DiveInStore.formatPrice(Number(els.price.value || 0)) : "₩58,000 (예시)";
+    const parsedPrice = parsePriceInput(els.price.value);
+    const hasPrice = Number.isFinite(parsedPrice);
+    const priceLabel = hasPrice ? window.DiveInStore.formatPrice(parsedPrice) : "₩58,000 (예시)";
     const cat = els.category.value;
     const diff = els.difficulty.value;
     const height = els.height.value.trim();
@@ -897,10 +943,11 @@
       els.form.addEventListener(evt, renderPreview);
     });
 
-    // Dropzone & multi-file input
-    els.photoFile.addEventListener("change", (e) => {
+    // Dropzone & multi-file input (clear input ONLY after async handleFiles completes for Android/Samsung Internet)
+    els.photoFile.addEventListener("change", async (e) => {
       if (e.target.files && e.target.files.length > 0) {
-        handleFiles(e.target.files);
+        const pickedFiles = Array.from(e.target.files);
+        await handleFiles(pickedFiles);
         e.target.value = "";
       }
     });
@@ -949,10 +996,36 @@
           currentImages.push(pendingUrl);
           els.imageUrlAdd.value = "";
         } else {
-          showToast("식물 사진을 최소 1장 이상 등록해 주세요.");
+          showToast("⚠️ 식물 사진을 최소 1장 이상 등록해 주세요.", true);
+          els.dropZone.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
         }
       }
+
+      const titleVal = els.title.value.trim();
+      if (!titleVal) {
+        showToast("⚠️ 식물 이름을 입력해 주세요.", true);
+        els.title.focus();
+        els.title.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      const priceVal = parsePriceInput(els.price.value);
+      if (!Number.isFinite(priceVal) || priceVal < 0) {
+        showToast("⚠️ 가격을 숫자로 입력해 주세요. (예: 58000)", true);
+        els.price.focus();
+        els.price.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      const descVal = els.desc.value.trim();
+      if (!descVal) {
+        showToast("⚠️ 식물 소개 설명을 입력해 주세요.", true);
+        els.desc.focus();
+        els.desc.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
       const id = els.editId.value || String(Date.now());
       const existingIdx = plants.findIndex((p) => String(p.id) === String(id));
       const existingCreatedAt = existingIdx >= 0 ? plants[existingIdx].createdAt : Date.now();
@@ -960,8 +1033,8 @@
       const entry = {
         id,
         createdAt: existingCreatedAt || Date.now(),
-        title: els.title.value.trim(),
-        price: Number(els.price.value || 0),
+        title: titleVal,
+        price: priceVal,
         category: els.category.value,
         difficulty: els.difficulty.value,
         height: els.height.value.trim(),
@@ -969,7 +1042,7 @@
         tags: els.tags.value.split(",").map((s) => s.trim()).filter(Boolean),
         nonToxic: els.nonToxic.checked,
         soldOut: els.soldOut.checked,
-        description: els.desc.value.trim(),
+        description: descVal,
         light: els.light ? els.light.value : "반양지",
         water: els.water ? els.water.value.trim() : "",
         temp: els.temp ? els.temp.value.trim() : "",
@@ -990,28 +1063,37 @@
           const res = await window.DiveInStore.updatePlant(id, entry, plants);
           updateSyncPill(res.synced);
           if (!res.ok) {
-            showToast(`⚠️ 수정 실패: ${res.error || "서버 오류가 발생했습니다."}`);
-            if (res.status === 401) lockUI();
+            if (res.status === 401) {
+              lockUI("세션이 만료되었습니다. 다시 로그인해 주세요.");
+              return;
+            }
+            showToast(`⚠️ 수정 실패: ${res.error || "서버 오류가 발생했습니다."}`, true);
             return;
           }
           plants[existingIdx] = { ...plants[existingIdx], ...(res.plant || entry) };
           renderList();
           renderCurationPlantPicker();
-          showToast(`'${entry.title}' 게시물이 수정되었습니다!`);
+          resetForm();
+          showToast(`✓ '${entry.title}' 게시물이 수정되었습니다!`);
         } else {
           const res = await window.DiveInStore.createPlant(entry, plants);
           updateSyncPill(res.synced);
           if (!res.ok) {
-            showToast(`⚠️ 등록 실패: ${res.error || "서버 오류가 발생했습니다."}`);
-            if (res.status === 401) lockUI();
+            if (res.status === 401) {
+              lockUI("세션이 만료되었습니다. 다시 로그인해 주세요.");
+              return;
+            }
+            showToast(`⚠️ 등록 실패: ${res.error || "서버 오류가 발생했습니다."}`, true);
             return;
           }
           plants.unshift(res.plant || entry);
           renderList();
           renderCurationPlantPicker();
-          showToast(`'${entry.title}' 새 게시물이 최상단에 등록되었습니다!`);
+          resetForm();
+          showToast(`✓ '${entry.title}' 새 게시물이 등록되었습니다! (전체 ${plants.length}개)`);
         }
-        resetForm();
+      } catch (err) {
+        showToast(`⚠️ 등록 중 오류가 발생했습니다: ${(err && err.message) || "새로고침 후 다시 시도해 주세요."}`, true);
       } finally {
         isSavingPlant = false;
         if (els.submitBtn) {

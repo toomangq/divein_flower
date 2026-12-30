@@ -19,11 +19,7 @@ function sanitizeCurations(list) {
 
 export async function GET(request) {
   try {
-    const url = new URL(request.url);
-    const isFresh = url.searchParams.has("fresh");
-    const headers = isFresh
-      ? { "Cache-Control": "no-store" }
-      : { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=120" };
+    const headers = { "Cache-Control": "no-store" };
     const redis = getRedis();
     if (!redis) {
       return Response.json({ season: "auto" }, { headers });
