@@ -1676,6 +1676,23 @@ window.DiveInStore = (function () {
   const SEASON_KEY = "diveinflower_season_pref_v1";
   const SETTINGS_KEY = "diveinflower_settings_v2";
 
+  function safeStorageSet(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch (_) {
+      // Ignore QuotaExceededError (e.g. when plants contain inline base64 images)
+      return false;
+    }
+  }
+
+  function cachePlantsSafely(plants) {
+    if (!Array.isArray(plants)) return;
+    if (safeStorageSet(STORAGE_KEY, JSON.stringify(plants))) return;
+    // If full cache exceeds browser 5MB localStorage quota, clear stale cache so it never blocks or serves outdated data
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  }
+
   function getCachedPlantsSync() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -1694,7 +1711,7 @@ window.DiveInStore = (function () {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          cachePlantsSafely(data);
           return { plants: data, source: "server" };
         }
       }
@@ -1710,7 +1727,7 @@ window.DiveInStore = (function () {
   }
 
   async function savePlants(plants) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(plants));
+    cachePlantsSafely(plants);
     try {
       const headers = { "Content-Type": "application/json" };
       const token = getAdminToken();
@@ -1721,8 +1738,92 @@ window.DiveInStore = (function () {
         body: JSON.stringify(plants)
       });
       if (res.ok) return { ok: true, synced: "server" };
+      const errJson = await res.json().catch(() => ({}));
+      return { ok: false, status: res.status, synced: "error", error: errJson.error || `서버 저장 실패 (HTTP ${res.status})` };
     } catch (_) {}
     return { ok: true, synced: "local" };
+  }
+
+  async function createPlant(plant, currentList) {
+    try {
+      const headers = { "Content-Type": "application/json" };
+      const token = getAdminToken();
+      if (token) headers["X-Admin-Token"] = token;
+      const res = await fetch("/api/plants", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(plant)
+      });
+      if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        const savedPlant = json.plant || plant;
+        if (Array.isArray(currentList)) {
+          cachePlantsSafely([savedPlant, ...currentList.filter((p) => String(p.id) !== String(savedPlant.id))]);
+        }
+        return { ok: true, synced: "server", plant: savedPlant };
+      }
+      const errJson = await res.json().catch(() => ({}));
+      return { ok: false, status: res.status, synced: "error", error: errJson.error || `서버 등록 실패 (HTTP ${res.status})` };
+    } catch (_) {
+      // Static / file:// offline fallback
+      if (Array.isArray(currentList)) {
+        cachePlantsSafely([plant, ...currentList]);
+      }
+      return { ok: true, synced: "local", plant };
+    }
+  }
+
+  async function updatePlant(id, updates, currentList) {
+    try {
+      const headers = { "Content-Type": "application/json" };
+      const token = getAdminToken();
+      if (token) headers["X-Admin-Token"] = token;
+      const res = await fetch("/api/plants", {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ id, updates })
+      });
+      if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        const savedPlant = json.plant || { id, ...updates };
+        if (Array.isArray(currentList)) {
+          cachePlantsSafely(currentList.map((p) => (String(p.id) === String(id) ? { ...p, ...savedPlant } : p)));
+        }
+        return { ok: true, synced: "server", plant: savedPlant };
+      }
+      const errJson = await res.json().catch(() => ({}));
+      return { ok: false, status: res.status, synced: "error", error: errJson.error || `서버 수정 실패 (HTTP ${res.status})` };
+    } catch (_) {
+      if (Array.isArray(currentList)) {
+        cachePlantsSafely(currentList.map((p) => (String(p.id) === String(id) ? { ...p, ...updates } : p)));
+      }
+      return { ok: true, synced: "local", plant: { id, ...updates } };
+    }
+  }
+
+  async function deletePlant(id, currentList) {
+    try {
+      const headers = {};
+      const token = getAdminToken();
+      if (token) headers["X-Admin-Token"] = token;
+      const res = await fetch(`/api/plants?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers
+      });
+      if (res.ok) {
+        if (Array.isArray(currentList)) {
+          cachePlantsSafely(currentList.filter((p) => String(p.id) !== String(id)));
+        }
+        return { ok: true, synced: "server" };
+      }
+      const errJson = await res.json().catch(() => ({}));
+      return { ok: false, status: res.status, synced: "error", error: errJson.error || `서버 삭제 실패 (HTTP ${res.status})` };
+    } catch (_) {
+      if (Array.isArray(currentList)) {
+        cachePlantsSafely(currentList.filter((p) => String(p.id) !== String(id)));
+      }
+      return { ok: true, synced: "local" };
+    }
   }
 
   async function uploadImage(dataUrl, filename) {
@@ -1738,8 +1839,12 @@ window.DiveInStore = (function () {
       if (res.ok) {
         const json = await res.json();
         if (json.url) return json.url;
+      } else if (res.status === 401) {
+        throw new Error("관리자 로그인이 만료되었습니다. 다시 로그인해 주세요.");
       }
-    } catch (_) {}
+    } catch (err) {
+      if (err && err.message && err.message.includes("로그인")) throw err;
+    }
     return dataUrl; // Fallback to data URL in static mode
   }
 
@@ -1788,8 +1893,8 @@ window.DiveInStore = (function () {
             activeCurationId: json.activeCurationId !== undefined ? json.activeCurationId : "winter-special",
             curations: Array.isArray(json.curations) ? json.curations : JSON.parse(JSON.stringify(window.DEFAULT_CURATIONS || []))
           };
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
-          localStorage.setItem(SEASON_KEY, merged.season);
+          safeStorageSet(SETTINGS_KEY, JSON.stringify(merged));
+          safeStorageSet(SEASON_KEY, merged.season);
           return merged;
         }
       }
@@ -1804,8 +1909,8 @@ window.DiveInStore = (function () {
       ...partial,
       updatedAt: Date.now()
     };
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
-    if (next.season) localStorage.setItem(SEASON_KEY, next.season);
+    safeStorageSet(SETTINGS_KEY, JSON.stringify(next));
+    if (next.season) safeStorageSet(SEASON_KEY, next.season);
     try {
       const headers = { "Content-Type": "application/json" };
       const token = getAdminToken();
@@ -1846,6 +1951,9 @@ window.DiveInStore = (function () {
     saveSettings,
     loadPlants,
     savePlants,
+    createPlant,
+    updatePlant,
+    deletePlant,
     uploadImage,
     getAutoSeason,
     getSeasonPref,

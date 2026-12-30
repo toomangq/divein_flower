@@ -219,7 +219,68 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // API: PUT /api/plants (admin protected)
+  // API: POST /api/plants (admin protected — create or upsert 1 plant)
+  if (urlPath === "/api/plants" && req.method === "POST") {
+    if (!isAuthorized(req)) {
+      sendJson(res, 401, { error: "관리자 인증이 필요합니다." });
+      return;
+    }
+    try {
+      const incoming = JSON.parse(await readBody(req));
+      if (!incoming || !incoming.title) return sendJson(res, 400, { error: "올바른 식물 데이터가 아닙니다." });
+      const list = fs.existsSync(DATA_FILE) ? JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) : [];
+      const entry = { ...incoming, id: String(incoming.id || Date.now()), createdAt: incoming.createdAt || Date.now() };
+      const idx = list.findIndex((p) => String(p.id) === String(entry.id));
+      if (idx >= 0) list[idx] = { ...list[idx], ...entry };
+      else list.unshift(entry);
+      fs.writeFileSync(DATA_FILE, JSON.stringify(list, null, 2), "utf8");
+      sendJson(res, 200, { ok: true, plant: entry, count: list.length });
+    } catch (err) {
+      sendJson(res, 400, { error: err.message });
+    }
+    return;
+  }
+
+  // API: PATCH /api/plants (admin protected — update 1 plant)
+  if (urlPath === "/api/plants" && req.method === "PATCH") {
+    if (!isAuthorized(req)) {
+      sendJson(res, 401, { error: "관리자 인증이 필요합니다." });
+      return;
+    }
+    try {
+      const { id, updates } = JSON.parse(await readBody(req));
+      const list = fs.existsSync(DATA_FILE) ? JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) : [];
+      const idx = list.findIndex((p) => String(p.id) === String(id));
+      if (idx === -1) return sendJson(res, 404, { error: "해당 식물을 찾을 수 없습니다." });
+      list[idx] = { ...list[idx], ...updates, id: list[idx].id };
+      fs.writeFileSync(DATA_FILE, JSON.stringify(list, null, 2), "utf8");
+      sendJson(res, 200, { ok: true, plant: list[idx], count: list.length });
+    } catch (err) {
+      sendJson(res, 400, { error: err.message });
+    }
+    return;
+  }
+
+  // API: DELETE /api/plants (admin protected — delete 1 plant)
+  if (urlPath === "/api/plants" && req.method === "DELETE") {
+    if (!isAuthorized(req)) {
+      sendJson(res, 401, { error: "관리자 인증이 필요합니다." });
+      return;
+    }
+    try {
+      const qUrl = new URL(req.url, "http://localhost");
+      const id = qUrl.searchParams.get("id");
+      const list = fs.existsSync(DATA_FILE) ? JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) : [];
+      const next = list.filter((p) => String(p.id) !== String(id));
+      fs.writeFileSync(DATA_FILE, JSON.stringify(next, null, 2), "utf8");
+      sendJson(res, 200, { ok: true, count: next.length });
+    } catch (err) {
+      sendJson(res, 400, { error: err.message });
+    }
+    return;
+  }
+
+  // API: PUT /api/plants (admin protected — bulk replace)
   if (urlPath === "/api/plants" && req.method === "PUT") {
     if (!isAuthorized(req)) {
       sendJson(res, 401, { error: "관리자 인증이 필요합니다." });

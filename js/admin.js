@@ -8,6 +8,9 @@
   let curationSelectedIds = new Set();
   let curationPickerQuery = "";
   let curationHideSoldOut = false;
+  let isUploadingImages = false;
+  let isSavingPlant = false;
+  let blobConnected = null;
   const MAX_IMAGES = 4;
 
   const els = {
@@ -99,7 +102,7 @@
     return single ? [single] : [];
   }
 
-  function resizeImageToDataUrl(file, maxDim = 1000) {
+  function resizeImageToDataUrl(file, maxDim = 800) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = reject;
@@ -122,7 +125,7 @@
           c.height = height;
           const ctx = c.getContext("2d");
           ctx.drawImage(img, 0, 0, width, height);
-          resolve(c.toDataURL("image/jpeg", 0.86));
+          resolve(c.toDataURL("image/jpeg", 0.78));
         };
         img.src = reader.result;
       };
@@ -174,7 +177,9 @@
   }
 
   async function handleFiles(fileList) {
-    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith("image/"));
+    const files = Array.from(fileList || []).filter((f) =>
+      f && (f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic)$/i.test(f.name || ""))
+    );
     if (files.length === 0) return;
 
     const remaining = MAX_IMAGES - currentImages.length;
@@ -190,9 +195,11 @@
       showToast(`사진 ${toProcess.length}장을 최적화하여 업로드하는 중...`);
     }
 
+    isUploadingImages = true;
+    if (els.submitBtn) els.submitBtn.disabled = true;
     try {
       for (const file of toProcess) {
-        const dataUrl = await resizeImageToDataUrl(file, 1000);
+        const dataUrl = await resizeImageToDataUrl(file, 800);
         const uploadedUrl = await window.DiveInStore.uploadImage(dataUrl, file.name);
         currentImages.push(uploadedUrl);
       }
@@ -200,7 +207,10 @@
       renderPreview();
       showToast(`사진 업로드 완료! (현재 ${currentImages.length} / ${MAX_IMAGES}장)`);
     } catch (err) {
-      showToast("이미지 처리 중 오류가 발생했습니다.");
+      showToast(err && err.message ? err.message : "이미지 처리 중 오류가 발생했습니다.");
+    } finally {
+      isUploadingImages = false;
+      if (els.submitBtn) els.submitBtn.disabled = false;
     }
   }
 
@@ -273,13 +283,31 @@
     });
   }
 
+  function updateSyncPill(source) {
+    if (!els.syncText) return;
+    if (source === "server") {
+      els.syncText.textContent = blobConnected === false
+        ? "서버 DB 연결됨 (Blob 미연결 · 압축 저장)"
+        : "서버 DB 실시간 동기화 완료";
+    } else if (source === "error") {
+      els.syncText.textContent = "서버 동기화 오류 발생";
+    } else {
+      els.syncText.textContent = "브라우저 임시 저장 (Vercel Storage 미연결)";
+    }
+  }
+
   async function persistAll(message) {
     const res = await window.DiveInStore.savePlants(plants);
-    els.syncText.textContent = res.synced === "server"
-      ? "서버 DB 실시간 동기화 완료"
-      : "브라우저 임시 저장 (Vercel Storage 미연결)";
+    updateSyncPill(res.synced);
+    if (!res.ok) {
+      showToast(`⚠️ 저장 실패: ${res.error || "서버 오류가 발생했습니다."}`);
+      if (res.status === 401) lockUI();
+      return false;
+    }
     renderList();
+    renderCurationPlantPicker();
     if (message) showToast(message);
+    return true;
   }
 
   async function handleRowAction(action, id) {
@@ -287,8 +315,18 @@
     if (idx === -1) return;
 
     if (action === "toggle-sold") {
-      plants[idx].soldOut = !plants[idx].soldOut;
-      await persistAll(`'${plants[idx].title}' 상태가 변경되었습니다.`);
+      const nextSold = !plants[idx].soldOut;
+      const res = await window.DiveInStore.updatePlant(id, { soldOut: nextSold }, plants);
+      updateSyncPill(res.synced);
+      if (!res.ok) {
+        showToast(`⚠️ 상태 변경 실패: ${res.error || "서버 오류"}`);
+        if (res.status === 401) lockUI();
+        return;
+      }
+      plants[idx].soldOut = nextSold;
+      renderList();
+      renderCurationPlantPicker();
+      showToast(`'${plants[idx].title}' 상태가 변경되었습니다.`);
     } else if (action === "edit") {
       const p = plants[idx];
       els.editId.value = p.id;
@@ -318,8 +356,18 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (action === "delete") {
       if (!confirm(`'${plants[idx].title}' 게시물을 삭제하시겠습니까?`)) return;
-      const removed = plants.splice(idx, 1)[0];
-      await persistAll(`'${removed.title}' 게시물이 삭제되었습니다.`);
+      const title = plants[idx].title;
+      const res = await window.DiveInStore.deletePlant(id, plants);
+      updateSyncPill(res.synced);
+      if (!res.ok) {
+        showToast(`⚠️ 삭제 실패: ${res.error || "서버 오류"}`);
+        if (res.status === 401) lockUI();
+        return;
+      }
+      plants.splice(idx, 1);
+      renderList();
+      renderCurationPlantPicker();
+      showToast(`'${title}' 게시물이 삭제되었습니다.`);
     }
   }
 
@@ -389,6 +437,7 @@
       });
       if (res.ok) {
         const json = await res.json();
+        if (typeof json.blobConnected === "boolean") blobConnected = json.blobConnected;
         return { authenticated: !!json.authenticated, isDefault: !!json.isDefault };
       }
     } catch (_) {}
@@ -618,6 +667,7 @@
         ]);
         plants = loadedAfter.plants;
         settings = freshSettings;
+        updateSyncPill(loadedAfter.source);
         renderList();
         renderCurationList();
         renderCurationPlantPicker();
@@ -684,9 +734,7 @@
     if (status.authenticated) {
       const loaded = await window.DiveInStore.loadPlants(true);
       plants = loaded.plants;
-      els.syncText.textContent = loaded.source === "server"
-        ? "서버 DB 실시간 연결됨"
-        : "기본 카탈로그 / 브라우저 저장소 모드";
+      updateSyncPill(loaded.source);
       renderList();
       renderCurationList();
       renderCurationPlantPicker();
@@ -739,6 +787,12 @@
     // Submit create or edit
     els.form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isUploadingImages) {
+        showToast("사진 업로드가 진행 중입니다. 잠시만 기다려 주세요.");
+        return;
+      }
+      if (isSavingPlant) return;
+
       if (currentImages.length === 0) {
         const pendingUrl = els.imageUrlAdd ? normalizeImageUrl(els.imageUrlAdd.value) : "";
         if (pendingUrl) {
@@ -752,6 +806,7 @@
       const id = els.editId.value || String(Date.now());
       const existingIdx = plants.findIndex((p) => String(p.id) === String(id));
       const existingCreatedAt = existingIdx >= 0 ? plants[existingIdx].createdAt : Date.now();
+      const firstImg = currentImages[0] || "";
       const entry = {
         id,
         createdAt: existingCreatedAt || Date.now(),
@@ -769,18 +824,55 @@
         water: els.water ? els.water.value.trim() : "",
         temp: els.temp ? els.temp.value.trim() : "",
         note: els.note ? els.note.value.trim() : "",
-        image: currentImages[0],
+        image: firstImg.startsWith("data:image/") ? "" : firstImg,
         images: currentImages.slice(0, MAX_IMAGES)
       };
 
-      if (existingIdx >= 0) {
-        plants[existingIdx] = { ...plants[existingIdx], ...entry };
-        await persistAll(`'${entry.title}' 게시물이 수정되었습니다!`);
-      } else {
-        plants.unshift(entry);
-        await persistAll(`'${entry.title}' 새 게시물이 최상단에 등록되었습니다!`);
+      isSavingPlant = true;
+      const prevBtnLabel = els.submitBtn ? els.submitBtn.textContent : "";
+      if (els.submitBtn) {
+        els.submitBtn.disabled = true;
+        els.submitBtn.textContent = "저장 중...";
       }
-      resetForm();
+
+      try {
+        if (existingIdx >= 0) {
+          const res = await window.DiveInStore.updatePlant(id, entry, plants);
+          updateSyncPill(res.synced);
+          if (!res.ok) {
+            showToast(`⚠️ 수정 실패: ${res.error || "서버 오류가 발생했습니다."}`);
+            if (res.status === 401) lockUI();
+            return;
+          }
+          plants[existingIdx] = { ...plants[existingIdx], ...(res.plant || entry) };
+          renderList();
+          renderCurationPlantPicker();
+          showToast(`'${entry.title}' 게시물이 수정되었습니다!`);
+        } else {
+          const res = await window.DiveInStore.createPlant(entry, plants);
+          updateSyncPill(res.synced);
+          if (!res.ok) {
+            showToast(`⚠️ 등록 실패: ${res.error || "서버 오류가 발생했습니다."}`);
+            if (res.status === 401) lockUI();
+            return;
+          }
+          plants.unshift(res.plant || entry);
+          renderList();
+          renderCurationPlantPicker();
+          showToast(`'${entry.title}' 새 게시물이 최상단에 등록되었습니다!`);
+        }
+        resetForm();
+      } finally {
+        isSavingPlant = false;
+        if (els.submitBtn) {
+          els.submitBtn.disabled = false;
+          if (!els.editId.value) {
+            els.submitBtn.textContent = "✦ 게시물 등록하고 홈페이지에 바로 반영하기";
+          } else if (prevBtnLabel) {
+            els.submitBtn.textContent = prevBtnLabel;
+          }
+        }
+      }
     });
 
     els.cancelEdit.addEventListener("click", resetForm);
