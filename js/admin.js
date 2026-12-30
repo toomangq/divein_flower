@@ -1070,7 +1070,7 @@
         els.aiFillBtn.disabled = true;
         els.aiFillBtn.textContent = "🔍 AI 검색·조사 중...";
         if (els.submitBtn) els.submitBtn.disabled = true;
-        showToast(`'${titleVal}' 원예·독성 정보를 AI가 구글 검색으로 조사 중입니다... (약 5~15초)`);
+        showToast(`'${titleVal}' 원예·독성 정보를 AI가 구글 검색으로 조사 중입니다... (최대 60초)`);
 
         try {
           const token = sessionStorage.getItem(TOKEN_KEY) || "";
