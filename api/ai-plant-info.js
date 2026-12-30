@@ -223,16 +223,31 @@ function sanitizePlantInfo(raw) {
 function extractErrorStatus(err) {
   const s = Number(err?.status || err?.statusCode || err?.code || 0);
   if (Number.isFinite(s) && s >= 400 && s < 600) return s;
+  const name = String(err?.name || "");
   const msg = String(err?.message || "");
+  if (name === "AbortError" || name === "TimeoutError" || /timeout|aborted|ETIMEDOUT|504/i.test(msg)) return 504;
   if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) return 429;
   if (/401|403|API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)) return 403;
-  if (/timeout|aborted|ETIMEDOUT|504/i.test(msg)) return 504;
   return 500;
 }
 
 function hasSearchStep(interaction) {
   const steps = Array.isArray(interaction?.steps) ? interaction.steps : [];
   return steps.some((s) => s && typeof s.type === "string" && s.type.includes("google_search"));
+}
+
+async function withTimeout(promise, ms, label) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timeout after ${ms}ms`)), ms);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 async function callGemini(ai, { model, thinkingLevel, useGoogleSearch, systemInstruction, promptInput, timeoutMs }) {
@@ -254,10 +269,31 @@ async function callGemini(ai, { model, thinkingLevel, useGoogleSearch, systemIns
   if (useGoogleSearch) {
     payload.tools = [{ type: "google_search" }];
   }
-  return ai.interactions.create(payload, { timeout_ms: timeoutMs });
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    // Explicitly disable SDK internal retries (maxRetries: 0) so our fallback chain
+    // switches immediately instead of stalling past Vercel's 60s function timeout.
+    return await withTimeout(
+      ai.interactions.create(payload, {
+        timeout: timeoutMs,
+        maxRetries: 0,
+        fetchOptions: { signal: ctrl.signal }
+      }),
+      timeoutMs + 1000,
+      model
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function POST(request) {
+  const startedAt = Date.now();
+  // Leave comfortable safety margin below Vercel's 60s maxDuration so we never hit raw HTTP 504
+  const OVERALL_DEADLINE = startedAt + 48000;
+
   try {
     if (!(await isAuthorizedRequest(request))) {
       return Response.json(
@@ -298,12 +334,13 @@ export async function POST(request) {
     }
 
     // Dynamically pull 4 most relevant existing DIVE IN FLOWER plant descriptions from live Redis DB
+    // (capped at 2.5s so optional DB latency never delays Gemini generation)
     let styleExamples = FALLBACK_EXAMPLES;
     let referenceCount = 0;
     try {
       const redis = getRedis();
       if (redis) {
-        const dbPlants = await redis.get(KEY_PLANTS);
+        const dbPlants = await withTimeout(redis.get(KEY_PLANTS), 2500, "redis-examples");
         if (Array.isArray(dbPlants) && dbPlants.length > 0) {
           styleExamples = selectDynamicStyleExamples(dbPlants, title, category);
           referenceCount = styleExamples.length;
@@ -320,10 +357,10 @@ export async function POST(request) {
       ? `아래 식물의 정확한 원예 관리 정보(광량·물주기·적정온도·최저온도)와 ASPCA 반려동물 독성 여부를 확인하고, 참고 예시들과 자연스럽게 어우러지는 DIVE IN FLOWER 3문장 소개글을 JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>\n<category>${category}</category>`
       : `아래 식물의 정확한 원예 관리 정보(광량·물주기·적정온도·최저온도)와 ASPCA 반려동물 독성 여부를 확인하고, 참고 예시들과 자연스럽게 어우러지는 DIVE IN FLOWER 3문장 소개글을 JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>`;
 
-    // Ordered fallback chain: Paid/Search -> Free-tier Helium -> Free-tier Flash-Lite models
+    // Ordered fallback chain with minimal thinking + zero SDK retries + tight per-attempt caps
     const candidates = [
-      { model: "gemini-helium", thinkingLevel: "low", useGoogleSearch: true, timeoutMs: 22000 },
-      { model: "gemini-helium", thinkingLevel: "low", useGoogleSearch: false, timeoutMs: 14000 },
+      { model: "gemini-helium", thinkingLevel: "minimal", useGoogleSearch: true, timeoutMs: 14000 },
+      { model: "gemini-helium", thinkingLevel: "minimal", useGoogleSearch: false, timeoutMs: 12000 },
       { model: "gemini-3.5-flash-lite", thinkingLevel: "minimal", useGoogleSearch: false, timeoutMs: 10000 },
       { model: "gemini-3.1-flash-lite", thinkingLevel: "minimal", useGoogleSearch: false, timeoutMs: 10000 }
     ];
@@ -332,10 +369,23 @@ export async function POST(request) {
     let usedModel = "";
     let grounded = false;
     let lastErr = null;
+    const attemptLogs = [];
 
     for (const c of candidates) {
+      const remaining = OVERALL_DEADLINE - Date.now();
+      if (remaining < 3500) {
+        console.warn("AI overall deadline reached before trying:", c.model);
+        break;
+      }
+      const effectiveTimeout = Math.min(c.timeoutMs, remaining);
+      const t0 = Date.now();
       try {
-        interaction = await callGemini(ai, { ...c, systemInstruction, promptInput });
+        interaction = await callGemini(ai, {
+          ...c,
+          timeoutMs: effectiveTimeout,
+          systemInstruction,
+          promptInput
+        });
         if (interaction?.status && interaction.status !== "completed") {
           throw new Error(`Incomplete status: ${interaction.status}`);
         }
@@ -345,7 +395,9 @@ export async function POST(request) {
       } catch (err) {
         lastErr = err;
         const st = extractErrorStatus(err);
-        console.warn(`Gemini attempt failed (${c.model}, search=${c.useGoogleSearch}, status=${st}):`, err?.message || err);
+        const elapsed = Date.now() - t0;
+        attemptLogs.push(`${c.model}${c.useGoogleSearch ? "+search" : ""}:${st}(${elapsed}ms)`);
+        console.warn(`Gemini attempt failed (${c.model}, search=${c.useGoogleSearch}, status=${st}, ${elapsed}ms):`, err?.message || err);
         if (st === 403) {
           throw err;
         }
@@ -353,7 +405,14 @@ export async function POST(request) {
     }
 
     if (!interaction) {
-      throw lastErr || new Error("AI 응답을 받지 못했습니다.");
+      const summary = attemptLogs.join(", ");
+      const baseMsg = String(lastErr?.message || "AI 응답을 받지 못했습니다.");
+      const wrapped = new Error(summary ? `[${summary}] ${baseMsg}` : baseMsg);
+      if (lastErr?.status) wrapped.status = lastErr.status;
+      if (lastErr?.statusCode) wrapped.statusCode = lastErr.statusCode;
+      if (lastErr?.code) wrapped.code = lastErr.code;
+      if (lastErr?.name) wrapped.name = lastErr.name;
+      throw wrapped;
     }
 
     const rawText = interaction?.output_text || "";
@@ -365,17 +424,18 @@ export async function POST(request) {
       data,
       model: usedModel,
       grounded,
-      referenceCount
+      referenceCount,
+      elapsedMs: Date.now() - startedAt
     });
   } catch (err) {
     console.error("POST /api/ai-plant-info error:", err);
     const status = extractErrorStatus(err);
-    const safeHint = String(err?.message || "").replace(/AIza[0-9A-Za-z_-]{20,}/g, "***").slice(0, 140);
+    const safeHint = String(err?.message || "").replace(/AIza[0-9A-Za-z_-]{20,}/g, "***").slice(0, 180);
     if (status === 429) {
       return Response.json(
         {
           ok: false,
-          error: `Google AI Studio 무료 할당량 제한(429)에 걸렸습니다. AI Studio(aistudio.google.com)에서 해당 API 키의 사용량/결제 상태를 확인해 주세요. (${safeHint})`
+          error: `Google AI Studio 무료 할당량 제한(429)에 걸렸습니다. 잠시 후 다시 시도해 주세요. (${safeHint})`
         },
         { status: 429 }
       );
@@ -388,7 +448,7 @@ export async function POST(request) {
     }
     if (status === 504) {
       return Response.json(
-        { ok: false, error: "AI 응답 시간이 초과되었습니다. 한 번 더 눌러 다시 시도해 주세요." },
+        { ok: false, error: `AI 응답 시간이 초과되었습니다. 한 번 더 눌러 다시 시도해 주세요. (${safeHint})` },
         { status: 504 }
       );
     }
