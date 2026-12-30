@@ -491,27 +491,37 @@
     applySeason(instantSeason);
     renderPlants();
 
-    // 2. Parallel background revalidation from server APIs (no blocking waterfall)
-    Promise.all([
-      window.DiveInStore.loadPlants(),
-      window.DiveInStore.loadSettings()
-    ]).then(([plantRes, serverSettings]) => {
-      const serverSeason = serverSettings.season === "auto" ? window.DiveInStore.getAutoSeason() : serverSettings.season;
-      const plantsChanged = JSON.stringify(plantRes.plants) !== instantPlantsSig;
-      const settingsChanged = JSON.stringify(serverSettings) !== instantSettingsSig;
+    // 2. Always fetch fresh data from server (no-store + cache-busting) so newly registered plants appear immediately
+    async function syncFromServer() {
+      try {
+        const [plantRes, serverSettings] = await Promise.all([
+          window.DiveInStore.loadPlants(true),
+          window.DiveInStore.loadSettings(true)
+        ]);
+        const serverSeason = serverSettings.season === "auto" ? window.DiveInStore.getAutoSeason() : serverSettings.season;
+        const plantsChanged = JSON.stringify(plantRes.plants) !== JSON.stringify(state.plants);
+        const settingsChanged = JSON.stringify(serverSettings) !== JSON.stringify(state.settings);
 
-      if (plantsChanged) state.plants = plantRes.plants;
-      if (settingsChanged) state.settings = serverSettings;
+        if (plantsChanged) state.plants = plantRes.plants;
+        if (settingsChanged) state.settings = serverSettings;
 
-      if (serverSeason !== state.season) {
-        applySeason(serverSeason);
-      } else if (settingsChanged || plantsChanged) {
-        applyCurationSection();
-      }
-      if (plantsChanged) {
-        renderPlants();
-      }
-    }).catch(() => {});
+        if (serverSeason !== state.season) {
+          applySeason(serverSeason);
+        } else if (settingsChanged || plantsChanged) {
+          applyCurationSection();
+        }
+        if (plantsChanged) {
+          renderPlants();
+        }
+      } catch (_) {}
+    }
+
+    syncFromServer();
+
+    // Also re-sync if mobile browser restores this page from Back-Forward Cache (bfcache)
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) syncFromServer();
+    });
 
     const headerSearchBtn = document.getElementById("header-search-btn");
     const mobileFilterBtn = document.getElementById("mobile-filter-toggle");

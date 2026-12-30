@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261230c" />
+  <link rel="stylesheet" href="css/style.css?v=20261230d" />
   <style>
     .site-header {
       background: var(--bg-header-scroll);
@@ -312,6 +312,60 @@
     }
     .global-admin-toast.is-error {
       background: #b91c1c;
+    }
+    .result-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(11, 13, 18, 0.62);
+      backdrop-filter: blur(6px);
+    }
+    .result-modal-backdrop.open { display: flex; }
+    .result-modal-box {
+      width: min(390px, 100%);
+      background: #ffffff;
+      border: 1px solid var(--border-hairline);
+      padding: 30px 24px 24px;
+      text-align: center;
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.24);
+    }
+    .result-modal-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 700;
+      background: var(--brand-blue-soft);
+      color: var(--brand-blue);
+    }
+    .result-modal-box.is-error .result-modal-icon {
+      background: rgba(220, 38, 38, 0.12);
+      color: #dc2626;
+    }
+    .result-modal-title {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .result-modal-msg {
+      margin: 0 0 20px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      line-height: 1.6;
+      word-break: keep-all;
+    }
+    .result-modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .drop-zone {
       border: 1.5px dashed var(--brand-blue);
@@ -956,8 +1010,21 @@
 
   <div id="admin-toast" class="global-admin-toast" role="status" aria-live="polite"></div>
 
-  <script src="data/plants-data.js?v=20261230c"></script>
-  <script src="js/cinema-engine.js?v=20261230c"></script>
-  <script src="js/admin.js?v=20261230c"></script>
+  <!-- REGISTRATION / SAVE RESULT MODAL (Guaranteed visible on PC & Mobile) -->
+  <div id="result-modal" class="result-modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div id="result-modal-box" class="result-modal-box">
+      <div id="result-modal-icon" class="result-modal-icon">✓</div>
+      <h3 id="result-modal-title" class="result-modal-title"></h3>
+      <p id="result-modal-msg" class="result-modal-msg"></p>
+      <div class="result-modal-actions">
+        <a id="result-modal-home-link" href="index.html" class="btn-primary" style="width:100%; text-decoration:none; display:none;">메인 페이지에서 바로 확인하기 ↗</a>
+        <button id="result-modal-ok" type="button" class="btn-ghost" style="width:100%; justify-content:center; padding:11px 16px; cursor:pointer;">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/plants-data.js?v=20261230d"></script>
+  <script src="js/cinema-engine.js?v=20261230d"></script>
+  <script src="js/admin.js?v=20261230d"></script>
 </body>
 </html>

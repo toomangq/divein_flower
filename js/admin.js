@@ -85,6 +85,34 @@
     }
   }
 
+  function showResultModal({ ok, title, message, showHomeLink = false }) {
+    const backdrop = document.getElementById("result-modal");
+    const box = document.getElementById("result-modal-box");
+    const icon = document.getElementById("result-modal-icon");
+    const titleEl = document.getElementById("result-modal-title");
+    const msgEl = document.getElementById("result-modal-msg");
+    const homeLink = document.getElementById("result-modal-home-link");
+    const okBtn = document.getElementById("result-modal-ok");
+    if (!backdrop || !box) return;
+
+    box.classList.toggle("is-error", !ok);
+    if (icon) icon.textContent = ok ? "✓" : "!";
+    if (titleEl) titleEl.textContent = title || (ok ? "등록이 완료되었습니다" : "등록에 실패했습니다");
+    if (msgEl) msgEl.textContent = message || "";
+    if (homeLink) {
+      homeLink.style.display = ok && showHomeLink ? "inline-flex" : "none";
+      homeLink.setAttribute("href", `index.html?updated=${Date.now()}#plants`);
+    }
+    if (okBtn) okBtn.textContent = ok && showHomeLink ? "계속 등록하기" : "확인";
+    backdrop.classList.add("open");
+    if (okBtn) setTimeout(() => okBtn.focus(), 50);
+  }
+
+  function closeResultModal() {
+    const backdrop = document.getElementById("result-modal");
+    if (backdrop) backdrop.classList.remove("open");
+  }
+
   function parsePriceInput(raw) {
     const cleaned = String(raw ?? "").replace(/[^\d]/g, "");
     if (!cleaned) return NaN;
@@ -1067,14 +1095,31 @@
               lockUI("세션이 만료되었습니다. 다시 로그인해 주세요.");
               return;
             }
-            showToast(`⚠️ 수정 실패: ${res.error || "서버 오류가 발생했습니다."}`, true);
+            const errMsg = res.error || "서버 오류가 발생했습니다.";
+            showToast(`⚠️ 수정 실패: ${errMsg}`, true);
+            showResultModal({
+              ok: false,
+              title: "식물 수정에 실패했습니다",
+              message: `오류 내용: ${errMsg}\n입력하신 내용은 그대로 유지되어 있습니다.`
+            });
             return;
           }
-          plants[existingIdx] = { ...plants[existingIdx], ...(res.plant || entry) };
+          const verified = await window.DiveInStore.loadPlants(true);
+          if (verified.source === "server" && Array.isArray(verified.plants) && verified.plants.length > 0) {
+            plants = verified.plants;
+          } else {
+            plants[existingIdx] = { ...plants[existingIdx], ...(res.plant || entry) };
+          }
           renderList();
           renderCurationPlantPicker();
           resetForm();
-          showToast(`✓ '${entry.title}' 게시물이 수정되었습니다!`);
+          showToast(`✓ '${entry.title}' 수정이 완료되었습니다!`);
+          showResultModal({
+            ok: true,
+            title: "식물 수정이 완료되었습니다!",
+            message: `'${entry.title}' (${window.DiveInStore.formatPrice(entry.price)}) 내용이 메인 홈페이지에 바로 반영되었습니다.`,
+            showHomeLink: true
+          });
         } else {
           const res = await window.DiveInStore.createPlant(entry, plants);
           updateSyncPill(res.synced);
@@ -1083,17 +1128,52 @@
               lockUI("세션이 만료되었습니다. 다시 로그인해 주세요.");
               return;
             }
-            showToast(`⚠️ 등록 실패: ${res.error || "서버 오류가 발생했습니다."}`, true);
+            const errMsg = res.error || "서버 오류가 발생했습니다.";
+            showToast(`⚠️ 등록 실패: ${errMsg}`, true);
+            showResultModal({
+              ok: false,
+              title: "식물 등록에 실패했습니다",
+              message: `오류 내용: ${errMsg}\n입력하신 내용은 그대로 유지되어 있습니다.`
+            });
             return;
           }
-          plants.unshift(res.plant || entry);
+          // Re-verify directly from server DB to guarantee it is persisted and visible on main page
+          const verified = await window.DiveInStore.loadPlants(true);
+          const savedId = String((res.plant && res.plant.id) || entry.id);
+          if (verified.source === "server" && Array.isArray(verified.plants)) {
+            const existsInDb = verified.plants.some((p) => String(p.id) === savedId);
+            if (!existsInDb) {
+              showToast("⚠️ 서버 DB에서 등록 확인에 실패했습니다. 다시 시도해 주세요.", true);
+              showResultModal({
+                ok: false,
+                title: "식물 등록 확인에 실패했습니다",
+                message: "서버에 저장 요청은 전달되었으나 최종 반영이 확인되지 않았습니다. 다시 한 번 등록 버튼을 눌러 주세요."
+              });
+              return;
+            }
+            plants = verified.plants;
+          } else {
+            plants.unshift(res.plant || entry);
+          }
           renderList();
           renderCurationPlantPicker();
           resetForm();
-          showToast(`✓ '${entry.title}' 새 게시물이 등록되었습니다! (전체 ${plants.length}개)`);
+          showToast(`✓ '${entry.title}' 등록 완료! (전체 ${plants.length}개)`);
+          showResultModal({
+            ok: true,
+            title: "식물 등록이 완료되었습니다!",
+            message: `'${entry.title}' (${window.DiveInStore.formatPrice(entry.price)})가 메인 페이지 최상단에 정상 반영되었습니다. (전체 ${plants.length}개)`,
+            showHomeLink: true
+          });
         }
       } catch (err) {
-        showToast(`⚠️ 등록 중 오류가 발생했습니다: ${(err && err.message) || "새로고침 후 다시 시도해 주세요."}`, true);
+        const errMsg = (err && err.message) || "알 수 없는 오류가 발생했습니다.";
+        showToast(`⚠️ 등록 실패: ${errMsg}`, true);
+        showResultModal({
+          ok: false,
+          title: "식물 등록에 실패했습니다",
+          message: `오류 내용: ${errMsg}\n새로고침 후 다시 시도해 주세요.`
+        });
       } finally {
         isSavingPlant = false;
         if (els.submitBtn) {
@@ -1106,6 +1186,15 @@
         }
       }
     });
+
+    const resModalBackdrop = document.getElementById("result-modal");
+    const resModalOk = document.getElementById("result-modal-ok");
+    if (resModalOk) resModalOk.addEventListener("click", closeResultModal);
+    if (resModalBackdrop) {
+      resModalBackdrop.addEventListener("click", (e) => {
+        if (e.target === resModalBackdrop) closeResultModal();
+      });
+    }
 
     els.cancelEdit.addEventListener("click", resetForm);
 
