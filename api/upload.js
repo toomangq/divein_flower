@@ -1,25 +1,27 @@
 import { put } from "@vercel/blob";
-import { getBlobToken, isAuthorizedRequest } from "../lib/vercel-store.mjs";
+import { getBlobToken, getRedis, isAuthorizedRequest, normalizeImageMime } from "../lib/vercel-store.mjs";
 
 export async function POST(request) {
   try {
+    if (!getRedis()) {
+      return Response.json({ error: "데이터베이스가 연결되지 않았습니다." }, { status: 503 });
+    }
     if (!(await isAuthorizedRequest(request))) {
-      return Response.json({ error: "관리자 인증이 필요합니다." }, { status: 401 });
+      return Response.json({ error: "관리자 인증이 만료되었습니다. 다시 로그인해 주세요." }, { status: 401 });
     }
     const { dataUrl, filename } = await request.json();
     const match = /^data:(image\/(png|jpeg|jpg|webp));base64,(.+)$/i.exec(dataUrl || "");
     if (!match) {
-      return Response.json({ error: "올바른 이미지 형식이 아닙니다." }, { status: 400 });
+      return Response.json({ error: "지원하지 않는 이미지 형식입니다. (JPG/PNG/WebP만 가능)" }, { status: 400 });
     }
 
-    // If Vercel Blob is connected, store in Blob CDN; otherwise fallback gracefully to compressed dataUrl
     const blobToken = getBlobToken();
     if (!blobToken) {
       return Response.json({ ok: true, url: dataUrl, storage: "inline" });
     }
 
-    const contentType = match[1];
-    const ext = match[2].toLowerCase() === "jpeg" ? "jpg" : match[2].toLowerCase();
+    const contentType = normalizeImageMime(match[1]);
+    const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
     const safeBase =
       String(filename || "plant")
         .replace(/\.[^.]+$/, "")
@@ -37,6 +39,6 @@ export async function POST(request) {
     return Response.json({ ok: true, url: blob.url, storage: "blob" });
   } catch (err) {
     console.error("POST /api/upload error:", err);
-    return Response.json({ error: err.message }, { status: 500 });
+    return Response.json({ error: err.message || "이미지 업로드 중 서버 오류가 발생했습니다." }, { status: 500 });
   }
 }

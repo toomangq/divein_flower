@@ -179,11 +179,13 @@
     return String(url || "").replace(/=w800$/i, "=w480");
   }
 
+  const isTouchOnly = window.matchMedia && window.matchMedia("(hover: none)").matches;
+
   // ---------- Plant Card Markup (3:4 portrait) ----------
   function createPlantCardHTML(p, idx) {
     const imgs = getPlantImages(p);
     const primary = escapeHtml(toCardThumbUrl(imgs[0] || "assets/logo-clean.png"));
-    const secondary = imgs[1] ? escapeHtml(toCardThumbUrl(imgs[1])) : "";
+    const secondary = !isTouchOnly && imgs[1] ? escapeHtml(toCardThumbUrl(imgs[1])) : "";
     const loadMode = idx < 4 ? "eager" : "lazy";
     return `
       <article class="plant-card ${p.soldOut ? "is-sold" : ""}" data-id="${escapeHtml(p.id)}">
@@ -351,14 +353,14 @@
     }, 3200);
   }
 
-  function copyTextToClipboard(text) {
+  async function copyTextToClipboard(text) {
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).catch(() => {
-        fallbackCopyText(text);
-      });
-      return;
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
     }
-    fallbackCopyText(text);
+    return fallbackCopyText(text);
   }
 
   function fallbackCopyText(text) {
@@ -370,10 +372,12 @@
     ta.style.left = "-9999px";
     document.body.appendChild(ta);
     ta.select();
+    let ok = false;
     try {
-      document.execCommand("copy");
+      ok = document.execCommand("copy");
     } catch {}
     document.body.removeChild(ta);
+    return ok;
   }
 
   function updateModalPhoto(idx) {
@@ -657,7 +661,7 @@
 
     const modalKakaoBtn = document.getElementById("modal-kakao-btn");
     if (modalKakaoBtn) {
-      modalKakaoBtn.addEventListener("click", (e) => {
+      modalKakaoBtn.addEventListener("click", async (e) => {
         if (!currentModalPlant) return;
         e.preventDefault();
         if (modalKakaoBtn.dataset.redirecting === "1") return;
@@ -669,16 +673,30 @@
           ? `[다이브인플라워 문의] ${currentModalPlant.title} (${priceStr} / 판매완료) 재입고 문의드립니다.`
           : `[다이브인플라워 문의] ${currentModalPlant.title} (${priceStr}) 문의드립니다.`;
 
-        copyTextToClipboard(inquiryText);
+        const copied = await copyTextToClipboard(inquiryText);
         modalKakaoBtn.classList.add("is-copied");
-        modalKakaoBtn.textContent = "✓ 식물명 복사 완료! 채팅방으로 이동합니다...";
-        showSiteToast(`"${currentModalPlant.title}" 복사 완료! 카카오 채팅창에 붙여넣기 해주세요.`);
+        modalKakaoBtn.textContent = copied
+          ? "✓ 식물명 복사 완료! 채팅방으로 이동합니다..."
+          : "카카오채널 채팅방으로 이동합니다...";
+        showSiteToast(
+          copied
+            ? `"${currentModalPlant.title}" 복사 완료! 카카오 채팅창에 붙여넣기 해주세요.`
+            : "카카오채널 채팅방으로 이동합니다."
+        );
 
         clearTimeout(kakaoRedirectTimer);
         kakaoRedirectTimer = setTimeout(() => {
           resetModalKakaoBtn();
-          const opened = window.open(kakaoUrl, "_blank", "noopener,noreferrer");
-          if (!opened) {
+          const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+          if (isMobile) {
+            window.location.href = kakaoUrl;
+            return;
+          }
+          // Omit "noopener" in features so window.open returns the real handle (null only when blocked)
+          const opened = window.open(kakaoUrl, "_blank");
+          if (opened) {
+            try { opened.opener = null; } catch (_) {}
+          } else {
             window.location.href = kakaoUrl;
           }
         }, 1300);

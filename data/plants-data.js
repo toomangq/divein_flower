@@ -7,7 +7,7 @@ window.DIVE_IN_SHOP_INFO = {
   locationKo: "부산광역시 기장군 일광읍 해빛6로 61-10, 1층 다이브인플라워",
   locationEn: "61-10, Haebit 6-ro, Ilgwang-eup, Gijang-gun, Busan, Republic of Korea",
   phone: "010-2368-6110",
-  phoneAlt: "+82.010.2368.5110",
+  phoneAlt: "+82.010.2368.6110",
   instagram: "https://www.instagram.com/divein_flower",
   instagramHandle: "@divein_flower",
   originalSite: "https://diveinflower.creatorlink.net/Plant",
@@ -120,7 +120,7 @@ window.DEFAULT_PLANTS = [
     height: "",
     tags: ["반려식물", "선인장", "인테리어식물"],
     season: "all",
-    description: "군더더기 없이 매끈하게 뻗어 올라간 초록빛 줄기가 세련되고 모던한 분위기를 연출하는 연필선인장입니다. 가시가 없고 물 주기가 길어 관리가 간편하므로(단, 줄기 절단 시 나오는 흰 수액은 아이·반려동물이 만지지 않게 주의),, 미니멀한 인테리어에 감각적인 포인트를 더해줄 반려식물로 추천합니다.",
+    description: "군더더기 없이 매끈하게 뻗어 올라간 초록빛 줄기가 세련되고 모던한 분위기를 연출하는 연필선인장입니다. 가시가 없고 물 주기가 길어 관리가 간편하므로(단, 줄기 절단 시 나오는 흰 수액은 아이·반려동물이 만지지 않게 주의), 미니멀한 인테리어에 감각적인 포인트를 더해줄 반려식물로 추천합니다.",
     light: "양지",
     water: "2~3주 1회 (속흙까지 완전히 마르면)",
     temp: "18~28°C (최저 10°C)",
@@ -1726,8 +1726,9 @@ window.DiveInStore = (function () {
     return sessionStorage.getItem("diveinflower_admin_token_v1") || "";
   }
 
+  const isStaticFileMode = window.location.protocol === "file:";
+
   async function savePlants(plants) {
-    cachePlantsSafely(plants);
     try {
       const headers = { "Content-Type": "application/json" };
       const token = getAdminToken();
@@ -1737,11 +1738,19 @@ window.DiveInStore = (function () {
         headers,
         body: JSON.stringify(plants)
       });
-      if (res.ok) return { ok: true, synced: "server" };
+      if (res.ok) {
+        cachePlantsSafely(plants);
+        return { ok: true, synced: "server" };
+      }
       const errJson = await res.json().catch(() => ({}));
       return { ok: false, status: res.status, synced: "error", error: errJson.error || `서버 저장 실패 (HTTP ${res.status})` };
-    } catch (_) {}
-    return { ok: true, synced: "local" };
+    } catch (_) {
+      if (isStaticFileMode) {
+        cachePlantsSafely(plants);
+        return { ok: true, synced: "local" };
+      }
+      return { ok: false, synced: "error", error: "네트워크 오류가 발생했습니다. 연결 상태를 확인해 주세요." };
+    }
   }
 
   async function createPlant(plant, currentList) {
@@ -1765,11 +1774,13 @@ window.DiveInStore = (function () {
       const errJson = await res.json().catch(() => ({}));
       return { ok: false, status: res.status, synced: "error", error: errJson.error || `서버 등록 실패 (HTTP ${res.status})` };
     } catch (_) {
-      // Static / file:// offline fallback
-      if (Array.isArray(currentList)) {
-        cachePlantsSafely([plant, ...currentList]);
+      if (isStaticFileMode) {
+        if (Array.isArray(currentList)) {
+          cachePlantsSafely([plant, ...currentList]);
+        }
+        return { ok: true, synced: "local", plant };
       }
-      return { ok: true, synced: "local", plant };
+      return { ok: false, synced: "error", error: "네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." };
     }
   }
 
@@ -1794,10 +1805,13 @@ window.DiveInStore = (function () {
       const errJson = await res.json().catch(() => ({}));
       return { ok: false, status: res.status, synced: "error", error: errJson.error || `서버 수정 실패 (HTTP ${res.status})` };
     } catch (_) {
-      if (Array.isArray(currentList)) {
-        cachePlantsSafely(currentList.map((p) => (String(p.id) === String(id) ? { ...p, ...updates } : p)));
+      if (isStaticFileMode) {
+        if (Array.isArray(currentList)) {
+          cachePlantsSafely(currentList.map((p) => (String(p.id) === String(id) ? { ...p, ...updates } : p)));
+        }
+        return { ok: true, synced: "local", plant: { id, ...updates } };
       }
-      return { ok: true, synced: "local", plant: { id, ...updates } };
+      return { ok: false, synced: "error", error: "네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." };
     }
   }
 
@@ -1819,33 +1833,38 @@ window.DiveInStore = (function () {
       const errJson = await res.json().catch(() => ({}));
       return { ok: false, status: res.status, synced: "error", error: errJson.error || `서버 삭제 실패 (HTTP ${res.status})` };
     } catch (_) {
-      if (Array.isArray(currentList)) {
-        cachePlantsSafely(currentList.filter((p) => String(p.id) !== String(id)));
+      if (isStaticFileMode) {
+        if (Array.isArray(currentList)) {
+          cachePlantsSafely(currentList.filter((p) => String(p.id) !== String(id)));
+        }
+        return { ok: true, synced: "local" };
       }
-      return { ok: true, synced: "local" };
+      return { ok: false, synced: "error", error: "네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." };
     }
   }
 
   async function uploadImage(dataUrl, filename) {
-    try {
-      const headers = { "Content-Type": "application/json" };
-      const token = getAdminToken();
-      if (token) headers["X-Admin-Token"] = token;
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ dataUrl, filename })
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.url) return json.url;
-      } else if (res.status === 401) {
-        throw new Error("관리자 로그인이 만료되었습니다. 다시 로그인해 주세요.");
-      }
-    } catch (err) {
-      if (err && err.message && err.message.includes("로그인")) throw err;
+    if (isStaticFileMode) return dataUrl;
+    const headers = { "Content-Type": "application/json" };
+    const token = getAdminToken();
+    if (token) headers["X-Admin-Token"] = token;
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ dataUrl, filename })
+    });
+    if (res.ok) {
+      const json = await res.json().catch(() => ({}));
+      if (json.url) return json.url;
     }
-    return dataUrl; // Fallback to data URL in static mode
+    const errJson = await res.json().catch(() => ({}));
+    const err = new Error(
+      res.status === 401
+        ? "관리자 로그인이 만료되었습니다. 다시 로그인해 주세요."
+        : (errJson.error || `사진 업로드에 실패했습니다. (HTTP ${res.status})`)
+    );
+    err.status = res.status;
+    throw err;
   }
 
   function getAutoSeason() {
@@ -1903,14 +1922,12 @@ window.DiveInStore = (function () {
   }
 
   async function saveSettings(partial) {
-    const current = getCachedSettingsSync();
-    const next = {
-      ...current,
-      ...partial,
-      updatedAt: Date.now()
-    };
-    safeStorageSet(SETTINGS_KEY, JSON.stringify(next));
-    if (next.season) safeStorageSet(SEASON_KEY, next.season);
+    if (isStaticFileMode) {
+      const next = { ...getCachedSettingsSync(), ...partial, updatedAt: Date.now() };
+      safeStorageSet(SETTINGS_KEY, JSON.stringify(next));
+      if (next.season) safeStorageSet(SEASON_KEY, next.season);
+      return { ok: true, synced: "local", settings: next };
+    }
     try {
       const headers = { "Content-Type": "application/json" };
       const token = getAdminToken();
@@ -1918,11 +1935,27 @@ window.DiveInStore = (function () {
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers,
-        body: JSON.stringify(next)
+        body: JSON.stringify(partial)
       });
-      if (res.ok) return { ok: true, synced: "server", settings: next };
-    } catch (_) {}
-    return { ok: true, synced: "local", settings: next };
+      if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        const saved = json.settings && typeof json.settings === "object"
+          ? json.settings
+          : { ...getCachedSettingsSync(), ...partial, updatedAt: Date.now() };
+        safeStorageSet(SETTINGS_KEY, JSON.stringify(saved));
+        if (saved.season) safeStorageSet(SEASON_KEY, saved.season);
+        return { ok: true, synced: "server", settings: saved };
+      }
+      const errJson = await res.json().catch(() => ({}));
+      return {
+        ok: false,
+        status: res.status,
+        synced: "error",
+        error: errJson.error || `설정 저장 실패 (HTTP ${res.status})`
+      };
+    } catch (_) {
+      return { ok: false, synced: "error", error: "네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." };
+    }
   }
 
   function getSeasonPref() {

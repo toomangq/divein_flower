@@ -32,14 +32,14 @@ export async function GET(request) {
     return Response.json(settings && typeof settings === "object" ? settings : { season: "auto" }, { headers });
   } catch (err) {
     console.error("GET /api/settings error:", err);
-    return Response.json({ season: "auto" });
+    return Response.json({ error: "설정 조회 중 오류가 발생했습니다." }, { status: 503 });
   }
 }
 
 export async function PUT(request) {
   try {
     if (!(await isAuthorizedRequest(request))) {
-      return Response.json({ error: "관리자 인증이 필요합니다." }, { status: 401 });
+      return Response.json({ error: "관리자 인증이 만료되었습니다. 다시 로그인해 주세요." }, { status: 401 });
     }
     const redis = getRedis();
     if (!redis) {
@@ -69,6 +69,6 @@ export async function PUT(request) {
     return Response.json({ ok: true, settings: next });
   } catch (err) {
     console.error("PUT /api/settings error:", err);
-    return Response.json({ error: err.message }, { status: 400 });
+    return Response.json({ error: err.message || "설정 저장 중 서버 오류가 발생했습니다." }, { status: 500 });
   }
 }

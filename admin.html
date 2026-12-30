@@ -2,8 +2,10 @@
 <html lang="ko" data-season="summer">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>DIVE IN FLOWER STUDIO — 게시물 등록 · 관리</title>
+  <link rel="icon" type="image/png" href="assets/logo-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -283,6 +285,34 @@
       display: none;
     }
     .form-toast.show { display: block; }
+    .global-admin-toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 950;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 12px 20px;
+      background: #111111;
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      text-align: center;
+      word-break: keep-all;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .global-admin-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .global-admin-toast.is-error {
+      background: #b91c1c;
+    }
     .drop-zone {
       border: 1.5px dashed var(--brand-blue);
       padding: 20px;
@@ -780,8 +810,6 @@
                 </button>
               </div>
             </form>
-
-            <div id="admin-toast" class="form-toast" role="status"></div>
           </section>
 
           <!-- RIGHT: Live Card Preview -->
@@ -924,6 +952,8 @@
       </div>
     </main>
   </div>
+
+  <div id="admin-toast" class="global-admin-toast" role="status" aria-live="polite"></div>
 
   <script src="data/plants-data.js"></script>
   <script src="js/cinema-engine.js"></script>

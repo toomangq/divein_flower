@@ -11,6 +11,6 @@ export async function GET(request) {
     });
   } catch (err) {
     console.error("GET /api/auth/status error:", err);
-    return Response.json({ authenticated: false, isDefault: true, blobConnected: false });
+    return Response.json({ authenticated: false, isDefault: false, blobConnected: false });
   }
 }

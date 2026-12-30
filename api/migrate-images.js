@@ -1,5 +1,7 @@
 import { put } from "@vercel/blob";
-import { getBlobToken, getRedis, isAuthorizedRequest, KEY_PLANTS } from "../lib/vercel-store.mjs";
+import { getBlobToken, getRedis, isAuthorizedRequest, KEY_PLANTS, normalizeImageMime } from "../lib/vercel-store.mjs";
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB safety cap
 
 function isExternalUrl(u) {
   return typeof u === "string" && /^https?:\/\//i.test(u) && !u.includes("blob.vercel-storage.com");
@@ -9,13 +11,10 @@ function isInlineUrl(u) {
   return typeof u === "string" && u.startsWith("data:image/");
 }
 
-function extFromContentType(ct, fallbackUrl = "") {
-  const lower = String(ct || "").toLowerCase();
-  if (lower.includes("png")) return "png";
-  if (lower.includes("webp")) return "webp";
-  if (lower.includes("gif")) return "gif";
-  if (/\.png(\?|$)/i.test(fallbackUrl)) return "png";
-  if (/\.webp(\?|$)/i.test(fallbackUrl)) return "webp";
+function extFromMime(mime) {
+  if (mime === "image/png") return "png";
+  if (mime === "image/webp") return "webp";
+  if (mime === "image/gif") return "gif";
   return "jpg";
 }
 
@@ -86,26 +85,32 @@ export async function POST(request) {
 
     async function migrateOneImage(rawSrc, plant, idx) {
       if (isInlineUrl(rawSrc)) {
-        const match = /^data:(image\/(png|jpeg|jpg|webp));base64,(.+)$/i.exec(rawSrc);
-        if (!match) return { url: rawSrc };
-        const contentType = match[1];
-        const ext = match[2].toLowerCase() === "jpeg" ? "jpg" : match[2].toLowerCase();
-        const safeId = String(plant.id || "plant").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "plant";
-        const blobPath = `plants/${safeId}_${Date.now()}_${idx}.${ext}`;
-        const blob = await put(blobPath, Buffer.from(match[3], "base64"), {
-          access: "public",
-          contentType,
-          token: blobToken
-        });
-        migratedImages++;
-        return { url: blob.url };
+        try {
+          const match = /^data:(image\/(png|jpeg|jpg|webp));base64,(.+)$/i.exec(rawSrc);
+          if (!match) return { url: rawSrc };
+          const contentType = normalizeImageMime(match[1]);
+          const ext = extFromMime(contentType);
+          const safeId = String(plant.id || "plant").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "plant";
+          const blobPath = `plants/${safeId}_${Date.now()}_${idx}.${ext}`;
+          const blob = await put(blobPath, Buffer.from(match[3], "base64"), {
+            access: "public",
+            contentType,
+            token: blobToken
+          });
+          migratedImages++;
+          return { url: blob.url };
+        } catch (err) {
+          failed.push({ id: plant.id, title: plant.title, idx, error: err.message });
+          return { url: rawSrc };
+        }
       }
 
       if (includeExternal && isExternalUrl(rawSrc)) {
         const normalized = rawSrc.trim().replace("/diveinflower/600/", "/diveinflower/");
         try {
           const res = await fetch(normalized, {
-            headers: { "User-Agent": "DiveInFlowerBot/1.0" }
+            headers: { "User-Agent": "DiveInFlowerBot/1.0" },
+            signal: AbortSignal.timeout(12000)
           });
           if (!res.ok) {
             if (res.status === 400 || res.status === 404 || res.status === 410) {
@@ -114,17 +119,21 @@ export async function POST(request) {
             failed.push({ id: plant.id, title: plant.title, idx, status: res.status });
             return { url: rawSrc };
           }
-          const ct = res.headers.get("content-type") || "image/jpeg";
-          const buf = Buffer.from(await res.arrayBuffer());
-          if (buf.length < 200) {
-            return { broken: true, status: "empty", url: rawSrc };
+          const rawCt = (res.headers.get("content-type") || "").toLowerCase();
+          if (!rawCt.startsWith("image/")) {
+            return { broken: true, status: "not_image", url: rawSrc };
           }
-          const ext = extFromContentType(ct, normalized);
+          const buf = Buffer.from(await res.arrayBuffer());
+          if (buf.length < 200 || buf.length > MAX_IMAGE_BYTES) {
+            return { broken: true, status: buf.length < 200 ? "empty" : "too_large", url: rawSrc };
+          }
+          const contentType = normalizeImageMime(rawCt);
+          const ext = extFromMime(contentType);
           const safeId = String(plant.id || "plant").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "plant";
           const blobPath = `plants/${safeId}_${Date.now()}_${idx}.${ext}`;
           const blob = await put(blobPath, buf, {
             access: "public",
-            contentType: ct.startsWith("image/") ? ct.split(";")[0] : "image/jpeg",
+            contentType,
             token: blobToken
           });
           migratedImages++;
@@ -168,7 +177,9 @@ export async function POST(request) {
       })
     );
 
-    await redis.set(KEY_PLANTS, updated);
+    if (migratedImages > 0 || droppedBroken.length > 0) {
+      await redis.set(KEY_PLANTS, updated);
+    }
 
     const remainingPlants = updated.filter(needsMigration).length;
 

@@ -64,8 +64,10 @@
     curationToast: document.getElementById("curation-toast")
   };
 
-  function showToast(msg) {
+  function showToast(msg, isError = false) {
+    if (!els.toast) return;
     els.toast.textContent = msg;
+    els.toast.classList.toggle("is-error", !!isError || String(msg).startsWith("⚠️"));
     els.toast.classList.add("show");
     clearTimeout(showToast._t);
     showToast._t = setTimeout(() => els.toast.classList.remove("show"), 4200);
@@ -104,12 +106,18 @@
 
   function resizeImageToDataUrl(file, maxDim = 800) {
     return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = reject;
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = reject;
-        img.onload = () => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        if (/\.heic$/i.test(file.name || "") || /heic/i.test(file.type || "")) {
+          reject(new Error("HEIC 형식은 이 브라우저에서 지원되지 않습니다. JPG 또는 PNG로 변환해 올려주세요."));
+        } else {
+          reject(new Error("이미지를 읽을 수 없습니다. 다른 사진 파일로 시도해 주세요."));
+        }
+      };
+      img.onload = () => {
+        try {
           let { width, height } = img;
           if (width > maxDim || height > maxDim) {
             if (width >= height) {
@@ -124,12 +132,18 @@
           c.width = width;
           c.height = height;
           const ctx = c.getContext("2d");
+          // Fill white background so transparent PNGs never turn solid black in JPEG
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, width, height);
           ctx.drawImage(img, 0, 0, width, height);
           resolve(c.toDataURL("image/jpeg", 0.78));
-        };
-        img.src = reader.result;
+        } catch (err) {
+          reject(err);
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
       };
-      reader.readAsDataURL(file);
+      img.src = objectUrl;
     });
   }
 
@@ -197,18 +211,24 @@
 
     isUploadingImages = true;
     if (els.submitBtn) els.submitBtn.disabled = true;
+    let uploadedCount = 0;
     try {
       for (const file of toProcess) {
         const dataUrl = await resizeImageToDataUrl(file, 800);
         const uploadedUrl = await window.DiveInStore.uploadImage(dataUrl, file.name);
         currentImages.push(uploadedUrl);
+        uploadedCount++;
       }
+      showToast(`사진 ${uploadedCount}장 업로드 완료! (현재 ${currentImages.length} / ${MAX_IMAGES}장)`);
+    } catch (err) {
+      if (err && err.status === 401) {
+        lockUI("세션이 만료되었습니다. 다시 로그인해 주세요.");
+      } else {
+        showToast(`⚠️ ${err && err.message ? err.message : "이미지 처리 중 오류가 발생했습니다."}`, true);
+      }
+    } finally {
       renderPhotoSlots();
       renderPreview();
-      showToast(`사진 업로드 완료! (현재 ${currentImages.length} / ${MAX_IMAGES}장)`);
-    } catch (err) {
-      showToast(err && err.message ? err.message : "이미지 처리 중 오류가 발생했습니다.");
-    } finally {
       isUploadingImages = false;
       if (els.submitBtn) els.submitBtn.disabled = false;
     }
@@ -304,7 +324,7 @@
     }
     if (!needsBlobMigration(plants)) {
       if (!silentIfNone) {
-        const msg = "✓ 모든 66개 식물 사진이 이미 Blob 서버에 독립 저장되어 있습니다!";
+        const msg = `✓ 모든 ${plants.length}개 식물 사진이 이미 Blob 서버에 독립 저장되어 있습니다!`;
         if (els.themeToast) {
           els.themeToast.textContent = msg;
           els.themeToast.classList.add("show");
@@ -336,15 +356,21 @@
           body: JSON.stringify({ includeExternal: true, batchSize: 10 })
         });
         const json = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          lockUI("세션이 만료되었습니다. 다시 로그인해 주세요.");
+          return;
+        }
         if (!res.ok || !json.ok) {
           updateSyncPill("server");
-          showToast(`⚠️ 이전 중 오류: ${json.error || "서버 오류"}`);
+          showToast(`⚠️ 이전 중 오류: ${json.error || "서버 오류"}`, true);
           break;
         }
 
-        totalMigratedImages += Number(json.migratedImages || 0);
+        const batchMigrated = Number(json.migratedImages || 0);
+        const batchDropped = Array.isArray(json.droppedBroken) ? json.droppedBroken.length : 0;
+        totalMigratedImages += batchMigrated;
         totalMigratedPlants += Number(json.migratedPlants || 0);
-        totalDropped += Array.isArray(json.droppedBroken) ? json.droppedBroken.length : 0;
+        totalDropped += batchDropped;
         totalFailed += Array.isArray(json.failed) ? json.failed.length : 0;
 
         if (Array.isArray(json.plants) && json.plants.length > 0) {
@@ -354,7 +380,7 @@
           renderCurationPlantPicker();
         }
 
-        if (!json.remainingPlants || json.remainingPlants <= 0 || json.migratedPlants === 0) {
+        if (!json.remainingPlants || json.remainingPlants <= 0 || (batchMigrated === 0 && batchDropped === 0)) {
           break;
         }
       }
@@ -494,28 +520,26 @@
   }
 
   async function verifyLogin(password) {
-    // 1. Try server-side auth first
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password })
-      });
-      if (res.status === 200) {
-        const json = await res.json();
-        if (json.ok && json.token) {
+    const isFileMode = window.location.protocol === "file:";
+    if (!isFileMode) {
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.status === 200 && json.ok && json.token) {
           sessionStorage.setItem(TOKEN_KEY, json.token);
           return { ok: true, mode: "server" };
         }
-      } else if (res.status === 401 || res.status === 400 || res.status >= 500) {
-        const json = await res.json().catch(() => ({}));
-        return { ok: false, error: json.error || "서버 인증 중 오류가 발생했습니다." };
+        return { ok: false, error: json.error || "비밀번호가 올바르지 않습니다." };
+      } catch (_) {
+        return { ok: false, error: "서버에 연결할 수 없습니다. 네트워크 상태를 확인해 주세요." };
       }
-    } catch (_) {
-      // Static / offline (file://) fallback only when fetch itself cannot reach a server
     }
 
-    // 2. Static fallback via Web Crypto SHA-256
+    // Offline file:// preview fallback only
     const rec = await getLocalPwHash();
     const attempt = await sha256Hex("divein:" + password);
     if (attempt === rec.hash) {
@@ -527,16 +551,19 @@
 
   async function checkExistingSession() {
     const token = sessionStorage.getItem(TOKEN_KEY);
-    try {
-      const res = await fetch("/api/auth/status", {
-        headers: token ? { "X-Admin-Token": token } : {}
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (typeof json.blobConnected === "boolean") blobConnected = json.blobConnected;
-        return { authenticated: !!json.authenticated, isDefault: !!json.isDefault };
-      }
-    } catch (_) {}
+    if (window.location.protocol !== "file:") {
+      try {
+        const res = await fetch("/api/auth/status", {
+          headers: token ? { "X-Admin-Token": token } : {}
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (typeof json.blobConnected === "boolean") blobConnected = json.blobConnected;
+          return { authenticated: !!json.authenticated, isDefault: !!json.isDefault };
+        }
+      } catch (_) {}
+      return { authenticated: false, isDefault: false };
+    }
 
     const rec = await getLocalPwHash();
     return { authenticated: !!token && token.startsWith("local-session-"), isDefault: rec.isDefault };
@@ -566,7 +593,7 @@
     }
   }
 
-  function lockUI() {
+  function lockUI(reason) {
     const token = sessionStorage.getItem(TOKEN_KEY);
     if (token) {
       fetch("/api/auth/logout", { method: "POST", headers: { "X-Admin-Token": token } }).catch(() => {});
@@ -575,6 +602,8 @@
     document.getElementById("admin-main").classList.remove("unlocked");
     document.getElementById("admin-lock-screen").classList.remove("hidden");
     document.getElementById("lock-now-btn").style.display = "none";
+    const lockErr = document.getElementById("lock-error");
+    if (lockErr) lockErr.textContent = typeof reason === "string" ? reason : "";
     const pwInput = document.getElementById("lock-password");
     if (pwInput) { pwInput.value = ""; pwInput.focus(); }
   }
@@ -692,6 +721,11 @@
 
         if (act === "activate") {
           const res = await window.DiveInStore.saveSettings({ activeCurationId: cid, curations: list });
+          if (!res.ok) {
+            if (res.status === 401) { lockUI("세션이 만료되었습니다. 다시 로그인해 주세요."); return; }
+            showToast(`⚠️ 큐레이션 노출 설정 실패: ${res.error || "서버 오류"}`, true);
+            return;
+          }
           settings = res.settings || { ...settings, activeCurationId: cid };
           renderCurationList();
           showCurationToast(`'${list[idx].title}' Curation이 메인 화면에 노출됩니다!`);
@@ -713,6 +747,11 @@
           const removed = list.splice(idx, 1)[0];
           const nextActive = String(settings.activeCurationId) === String(cid) ? "" : settings.activeCurationId;
           const res = await window.DiveInStore.saveSettings({ activeCurationId: nextActive, curations: list });
+          if (!res.ok) {
+            if (res.status === 401) { lockUI("세션이 만료되었습니다. 다시 로그인해 주세요."); return; }
+            showToast(`⚠️ 큐레이션 삭제 실패: ${res.error || "서버 오류"}`, true);
+            return;
+          }
           settings = res.settings || { ...settings, activeCurationId: nextActive, curations: list };
           renderCurationList();
           showCurationToast(`'${removed.title}' Curation이 삭제되었습니다.`);
@@ -763,11 +802,11 @@
         ]);
         plants = loadedAfter.plants;
         settings = freshSettings;
+        applyAdminSeasonUI(settings.season || "auto");
         updateSyncPill(loadedAfter.source);
         renderList();
         renderCurationList();
         renderCurationPlantPicker();
-        runBlobMigration({ silentIfNone: true });
       } else {
         lockErr.textContent = res.error;
         lockCard.classList.remove("shake");
@@ -786,6 +825,11 @@
       const cur = document.getElementById("pw-current").value;
       const next = document.getElementById("pw-new").value;
       const confirmPw = document.getElementById("pw-confirm").value;
+      if (next.trim().length < 4) {
+        pwToast.textContent = "새 비밀번호는 공백 제외 4자 이상이어야 합니다.";
+        pwToast.classList.add("show");
+        return;
+      }
       if (next !== confirmPw) {
         pwToast.textContent = "새 비밀번호와 확인 값이 일치하지 않습니다.";
         pwToast.classList.add("show");
@@ -793,23 +837,32 @@
       }
       const token = sessionStorage.getItem(TOKEN_KEY) || "";
       let changed = false;
-      try {
-        const res = await fetch("/api/auth/change-password", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Admin-Token": token },
-          body: JSON.stringify({ currentPassword: cur, newPassword: next })
-        });
-        const json = await res.json();
-        if (res.ok && json.ok) {
-          if (json.token) sessionStorage.setItem(TOKEN_KEY, json.token);
-          changed = true;
-        } else {
-          pwToast.textContent = json.error || "비밀번호 변경에 실패했습니다.";
+      if (window.location.protocol !== "file:") {
+        try {
+          const res = await fetch("/api/auth/change-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Admin-Token": token },
+            body: JSON.stringify({ currentPassword: cur, newPassword: next })
+          });
+          const json = await res.json().catch(() => ({}));
+          if (res.status === 401 && !json.error?.includes("현재 비밀번호")) {
+            lockUI("세션이 만료되었습니다. 다시 로그인해 주세요.");
+            return;
+          }
+          if (res.ok && json.ok) {
+            if (json.token) sessionStorage.setItem(TOKEN_KEY, json.token);
+            changed = true;
+          } else {
+            pwToast.textContent = json.error || "비밀번호 변경에 실패했습니다.";
+            pwToast.classList.add("show");
+            return;
+          }
+        } catch (_) {
+          pwToast.textContent = "서버에 연결할 수 없어 비밀번호를 변경하지 못했습니다.";
           pwToast.classList.add("show");
           return;
         }
-      } catch (_) {
-        // Static fallback
+      } else {
         const rec = await getLocalPwHash();
         if ((await sha256Hex("divein:" + cur)) !== rec.hash) {
           pwToast.textContent = "현재 비밀번호가 일치하지 않습니다.";
@@ -835,7 +888,6 @@
       renderList();
       renderCurationList();
       renderCurationPlantPicker();
-      runBlobMigration({ silentIfNone: true });
     }
     renderPhotoSlots();
     renderPreview();
@@ -983,14 +1035,20 @@
     // Admin-only 4-season theme toggle pills
     document.querySelectorAll("#admin-season-pills .season-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
+        const prevSeason = (settings && settings.season) || "auto";
         const val = btn.dataset.seasonPref;
         applyAdminSeasonUI(val);
         const res = await window.DiveInStore.setSeasonPref(val);
+        if (!res.ok) {
+          applyAdminSeasonUI(prevSeason);
+          if (res.status === 401) { lockUI("세션이 만료되었습니다. 다시 로그인해 주세요."); return; }
+          showToast(`⚠️ 테마 저장 실패: ${res.error || "서버 오류"}`, true);
+          return;
+        }
+        settings = res.settings || { ...settings, season: val };
         const label = btn.textContent.trim();
         if (els.themeToast) {
-          els.themeToast.textContent = res.synced === "server"
-            ? `'${label}' 테마가 서버에 저장되어 모든 방문자에게 적용되었습니다!`
-            : `'${label}' 테마가 저장되었습니다.`;
+          els.themeToast.textContent = `'${label}' 테마가 서버에 저장되어 모든 방문자에게 적용되었습니다!`;
           els.themeToast.classList.add("show");
           clearTimeout(els.themeToast._t);
           els.themeToast._t = setTimeout(() => els.themeToast.classList.remove("show"), 4000);
@@ -1002,6 +1060,11 @@
     if (els.curationHideBtn) {
       els.curationHideBtn.addEventListener("click", async () => {
         const res = await window.DiveInStore.saveSettings({ activeCurationId: "" });
+        if (!res.ok) {
+          if (res.status === 401) { lockUI("세션이 만료되었습니다. 다시 로그인해 주세요."); return; }
+          showToast(`⚠️ 큐레이션 숨기기 실패: ${res.error || "서버 오류"}`, true);
+          return;
+        }
         settings = res.settings || { ...settings, activeCurationId: "" };
         renderCurationList();
         showCurationToast("메인 화면에서 Curation 섹션이 숨김 처리되었습니다.");
@@ -1034,6 +1097,7 @@
     if (els.curationForm) {
       els.curationForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (els.cSubmitBtn && els.cSubmitBtn.disabled) return;
         const cid = els.cEditId.value || `cur-${Date.now()}`;
         const nextItem = {
           id: cid,
@@ -1050,14 +1114,24 @@
         } else {
           list.unshift(nextItem);
         }
-        const res = await window.DiveInStore.saveSettings({
-          curations: list,
-          activeCurationId: existingIdx >= 0 ? settings.activeCurationId : cid
-        });
-        settings = res.settings || { ...settings, curations: list };
-        renderCurationList();
-        resetCurationForm();
-        showCurationToast(`'${nextItem.title}' Curation이 저장되었습니다!`);
+        if (els.cSubmitBtn) els.cSubmitBtn.disabled = true;
+        try {
+          const res = await window.DiveInStore.saveSettings({
+            curations: list,
+            activeCurationId: existingIdx >= 0 ? settings.activeCurationId : cid
+          });
+          if (!res.ok) {
+            if (res.status === 401) { lockUI("세션이 만료되었습니다. 다시 로그인해 주세요."); return; }
+            showToast(`⚠️ 큐레이션 저장 실패: ${res.error || "서버 오류"}`, true);
+            return;
+          }
+          settings = res.settings || { ...settings, curations: list };
+          renderCurationList();
+          resetCurationForm();
+          showCurationToast(`'${nextItem.title}' Curation이 저장되었습니다!`);
+        } finally {
+          if (els.cSubmitBtn) els.cSubmitBtn.disabled = false;
+        }
       });
     }
 
@@ -1081,16 +1155,19 @@
     // Import JSON
     document.getElementById("import-json-input").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
+      e.target.value = "";
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async () => {
         try {
           const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed)) throw new Error("Invalid format");
+          if (!Array.isArray(parsed)) throw new Error("배열 형식이 아닙니다.");
+          const prev = plants;
           plants = parsed;
-          await persistAll(`${plants.length}개의 식물 데이터를 불러왔습니다!`);
-        } catch (_) {
-          showToast("올바른 JSON 백업 파일이 아닙니다.");
+          const ok = await persistAll(`${plants.length}개의 식물 데이터를 불러왔습니다!`);
+          if (!ok) plants = prev;
+        } catch (err) {
+          showToast(`⚠️ 올바른 JSON 백업 파일이 아닙니다. (${err.message || ""})`, true);
         }
       };
       reader.readAsText(file);
@@ -1100,8 +1177,10 @@
     document.getElementById("reset-default-btn").addEventListener("click", async () => {
       const count = (window.DEFAULT_PLANTS || []).length;
       if (!confirm(`최신 다이브인플라워 ${count}개 원본 게시물로 초기화하시겠습니까?`)) return;
+      const prev = plants;
       plants = JSON.parse(JSON.stringify(window.DEFAULT_PLANTS));
-      await persistAll(`최신 원본 ${count}개 게시물로 복원되었습니다.`);
+      const ok = await persistAll(`최신 원본 ${count}개 게시물로 복원되었습니다.`);
+      if (!ok) plants = prev;
     });
   }
 

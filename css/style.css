@@ -1584,3 +1584,14 @@ a { color: inherit; }
     line-height: 1;
   }
 }
+
+#plants,
+#collection,
+#about,
+#seasonal-split {
+  scroll-margin-top: calc(var(--header-height) + 14px);
+}
+
+.modal-sheet {
+  overscroll-behavior: contain;
+}

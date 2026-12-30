@@ -324,15 +324,27 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Static file serving (block direct download of sensitive/server files)
+  // Static file serving (block direct download of sensitive/server files, case-insensitive for Windows NTFS)
   let relPath = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
   const safePath = path.resolve(ROOT, relPath);
-  const blockedNames = new Set(["admin-auth.json", "server.js", "package.json"]);
+  const relLower = relPath.replace(/\\/g, "/").toLowerCase();
+  const baseLower = path.basename(safePath).toLowerCase();
+  const blockedNames = new Set([
+    "admin-auth.json",
+    "server.js",
+    "package.json",
+    "package-lock.json",
+    "vercel.json",
+    ".vercelignore",
+    ".gitignore"
+  ]);
   if (
     (safePath !== ROOT && !safePath.startsWith(ROOT + path.sep)) ||
-    blockedNames.has(path.basename(safePath)) ||
-    relPath.startsWith("lib/") ||
-    relPath.startsWith("api/")
+    blockedNames.has(baseLower) ||
+    baseLower.startsWith(".env") ||
+    relLower.startsWith("lib/") ||
+    relLower.startsWith("api/") ||
+    relLower.startsWith(".git/")
   ) {
     res.writeHead(403);
     res.end("Forbidden");
@@ -342,7 +354,12 @@ const server = http.createServer(async (req, res) => {
   if (fs.existsSync(safePath) && fs.statSync(safePath).isFile()) {
     const ext = path.extname(safePath).toLowerCase();
     res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
-    fs.createReadStream(safePath).pipe(res);
+    const stream = fs.createReadStream(safePath);
+    stream.on("error", () => {
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    });
+    stream.pipe(res);
   } else {
     res.writeHead(404);
     res.end("Not Found");
