@@ -228,6 +228,8 @@
 
   function updateSplitMedia() {
     const imgEl = document.getElementById("split-media-img");
+    const badgeEl = document.getElementById("split-plant-badge");
+    const nameEl = document.getElementById("split-plant-name");
     if (!imgEl || state.plants.length === 0) return;
     const pool = getSeasonalPlants();
     if (pool.length === 0) return;
@@ -238,6 +240,18 @@
     imgEl.alt = cur.title || "계절 큐레이션 식물";
     imgEl.style.cursor = "pointer";
     imgEl.onclick = () => openPlantModal(cur.id);
+    if (badgeEl && nameEl) {
+      if (cur.title) {
+        nameEl.textContent = cur.title;
+        badgeEl.style.display = "inline-flex";
+        badgeEl.onclick = (e) => {
+          e.stopPropagation();
+          openPlantModal(cur.id);
+        };
+      } else {
+        badgeEl.style.display = "none";
+      }
+    }
   }
 
   function toCardThumbUrl(url) {
@@ -632,7 +646,7 @@
         updateSplitMedia();
       });
     }
-    const splitStage = document.querySelector(".split-media");
+    const splitStage = document.querySelector(".split-feature-media");
     const splitImg = document.getElementById("split-media-img");
     if (splitStage) {
       bindHorizontalSwipe(splitStage, {

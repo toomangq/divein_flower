@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://wxyunv7ztfcs6rfc.public.blob.vercel-storage.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261230f" />
+  <link rel="stylesheet" href="css/style.css?v=20261230g" />
 </head>
 <body>
   <!-- Subtle Seasonal Ambient Canvas (delicate petals / light / leaves / winter snowfall) -->
@@ -88,6 +88,11 @@
 
           <div class="split-feature-media">
             <img id="split-media-img" src="" alt="계절 큐레이션 식물" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" />
+            <button id="split-plant-badge" class="split-plant-badge" type="button" style="display:none;" aria-label="큐레이션 식물 상세 보기">
+              <span class="split-plant-dot" aria-hidden="true"></span>
+              <span id="split-plant-name" class="split-plant-name"></span>
+              <span class="split-plant-arrow" aria-hidden="true">↗</span>
+            </button>
             <div class="split-media-nav">
               <button id="split-prev-btn" class="split-nav-btn" type="button" aria-label="이전 식물">‹</button>
               <button id="split-next-btn" class="split-nav-btn" type="button" aria-label="다음 식물">›</button>
@@ -343,8 +348,8 @@
   <!-- Copy Toast Notification -->
   <div id="site-toast" class="site-toast" role="status" aria-live="polite"></div>
 
-  <script src="data/plants-data.js?v=20261230f"></script>
-  <script src="js/cinema-engine.js?v=20261230f"></script>
-  <script src="js/app.js?v=20261230f"></script>
+  <script src="data/plants-data.js?v=20261230g"></script>
+  <script src="js/cinema-engine.js?v=20261230g"></script>
+  <script src="js/app.js?v=20261230g"></script>
 </body>
 </html>
