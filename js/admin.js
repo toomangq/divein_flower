@@ -1068,9 +1068,9 @@
         aiAbortController = new AbortController();
         isAiFilling = true;
         els.aiFillBtn.disabled = true;
-        els.aiFillBtn.textContent = "🔍 AI 작성 중...";
+        els.aiFillBtn.textContent = "🔍 AI 검색·조사 중...";
         if (els.submitBtn) els.submitBtn.disabled = true;
-        showToast(`'${titleVal}' 식물 정보를 AI가 작성하고 있습니다...`);
+        showToast(`'${titleVal}' 원예·독성 정보를 AI가 구글 검색으로 조사 중입니다... (약 5~15초)`);
 
         try {
           const token = sessionStorage.getItem(TOKEN_KEY) || "";
@@ -1114,7 +1114,8 @@
 
           renderPreview();
           const petLabel = d.nonToxic ? "반려동물 안전(Non-Toxic)" : "일반 관엽(반려동물 주의)";
-          showToast(`✨ '${titleVal}' AI 자동 채우기 완료! (${d.light} · ${petLabel})`);
+          const searchTag = json.grounded ? "구글 검색 검증 · " : "";
+          showToast(`✨ '${titleVal}' AI 자동 채우기 완료! (${searchTag}${d.light} · ${petLabel})`);
         } catch (err) {
           if (err && err.name === "AbortError") return;
           const errMsg = (err && err.message) || "네트워크 오류가 발생했습니다.";

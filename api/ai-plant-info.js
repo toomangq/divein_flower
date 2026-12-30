@@ -132,25 +132,31 @@ function extractErrorStatus(err) {
   return 500;
 }
 
-async function callGeminiFast(ai, model, thinkingLevel, promptInput, timeoutMs) {
-  return ai.interactions.create(
-    {
-      model,
-      store: false,
-      system_instruction: SYSTEM_INSTRUCTION,
-      input: promptInput,
-      generation_config: {
-        thinking_level: thinkingLevel,
-        max_output_tokens: 1024
-      },
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: PLANT_RESPONSE_SCHEMA
-      }
+async function callGemini(ai, { model, thinkingLevel, useGoogleSearch, promptInput, timeoutMs }) {
+  const payload = {
+    model,
+    store: false,
+    system_instruction: SYSTEM_INSTRUCTION,
+    input: promptInput,
+    generation_config: {
+      thinking_level: thinkingLevel,
+      max_output_tokens: 1024
     },
-    { timeout_ms: timeoutMs }
-  );
+    response_format: {
+      type: "text",
+      mime_type: "application/json",
+      schema: PLANT_RESPONSE_SCHEMA
+    }
+  };
+  if (useGoogleSearch) {
+    payload.tools = [{ type: "google_search" }];
+  }
+  return ai.interactions.create(payload, { timeout_ms: timeoutMs });
+}
+
+function hasSearchStep(interaction) {
+  const steps = Array.isArray(interaction?.steps) ? interaction.steps : [];
+  return steps.some((s) => s && typeof s.type === "string" && s.type.includes("google_search"));
 }
 
 export async function POST(request) {
@@ -195,22 +201,36 @@ export async function POST(request) {
 
     const ai = new GoogleGenAI({ apiKey });
     const promptInput = category
-      ? `아래 식물의 정확한 원예 관리 정보와 ASPCA 반려동물 안전 여부를 DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>\n<category>${category}</category>`
-      : `아래 식물의 정확한 원예 관리 정보와 ASPCA 반려동물 안전 여부를 DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>`;
+      ? `구글 검색으로 아래 식물의 정확한 원예 관리 정보(광량·물주기·적정온도·최저온도)와 ASPCA 반려동물 독성 여부를 확인한 뒤, DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>\n<category>${category}</category>`
+      : `구글 검색으로 아래 식물의 정확한 원예 관리 정보(광량·물주기·적정온도·최저온도)와 ASPCA 반려동물 독성 여부를 확인한 뒤, DIVE IN FLOWER JSON 형식으로 작성해 주세요.\n<plant_name>${title}</plant_name>`;
 
     let interaction;
-    let usedModel = "gemini-3.5-flash-lite";
+    let usedModel = "gemini-helium";
+    let grounded = false;
     try {
-      // Primary: ultra-fast gemini-3.5-flash-lite with minimal thinking (~1-2s)
-      interaction = await callGeminiFast(ai, "gemini-3.5-flash-lite", "minimal", promptInput, 12000);
+      // Primary: accuracy-first gemini-helium + Google Search grounding with low thinking (~6-12s, 42s budget)
+      interaction = await callGemini(ai, {
+        model: "gemini-helium",
+        thinkingLevel: "low",
+        useGoogleSearch: true,
+        promptInput,
+        timeoutMs: 42000
+      });
+      grounded = hasSearchStep(interaction);
     } catch (primaryErr) {
       const st = extractErrorStatus(primaryErr);
       if (st === 403 || st === 429) {
         throw primaryErr;
       }
-      console.warn("Primary model failed, falling back to gemini-helium:", primaryErr?.message || primaryErr);
-      usedModel = "gemini-helium";
-      interaction = await callGeminiFast(ai, "gemini-helium", "low", promptInput, 14000);
+      console.warn("Google Search grounded call failed, falling back to fast model:", primaryErr?.message || primaryErr);
+      usedModel = "gemini-3.5-flash-lite";
+      interaction = await callGemini(ai, {
+        model: "gemini-3.5-flash-lite",
+        thinkingLevel: "minimal",
+        useGoogleSearch: false,
+        promptInput,
+        timeoutMs: 12000
+      });
     }
 
     if (interaction?.status && interaction.status !== "completed") {
@@ -224,7 +244,7 @@ export async function POST(request) {
     const parsed = parseJsonSafely(rawText);
     const data = sanitizePlantInfo(parsed);
 
-    return Response.json({ ok: true, data, model: usedModel });
+    return Response.json({ ok: true, data, model: usedModel, grounded });
   } catch (err) {
     console.error("POST /api/ai-plant-info error:", err);
     const status = extractErrorStatus(err);
