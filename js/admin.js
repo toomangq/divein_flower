@@ -253,9 +253,9 @@
       if (url) {
         const safeUrl = escapeHtml(normalizeImageUrl(url));
         slots.push(`
-          <div class="photo-slot">
-            <img src="${safeUrl}" alt="사진 ${i + 1}" referrerpolicy="no-referrer" />
-            ${i === 0 ? '<span class="photo-slot-badge">대표</span>' : ""}
+          <div class="photo-slot is-filled" data-slot-idx="${i}">
+            <img src="${safeUrl}" alt="사진 ${i + 1}" draggable="false" referrerpolicy="no-referrer" />
+            ${i === 0 ? '<span class="photo-slot-badge">대표</span>' : `<span class="photo-slot-badge is-num">${i + 1}</span>`}
             <div class="photo-slot-tools">
               ${i > 0 ? `<button type="button" class="slot-btn" data-slot-main="${i}" title="대표 사진으로">대표로</button>` : "<span></span>"}
               <button type="button" class="slot-btn" data-slot-del="${i}" title="삭제">✕</button>
@@ -268,23 +268,274 @@
     }
     els.photoSlots.innerHTML = slots.join("");
 
+    const hintEl = document.getElementById("photo-reorder-hint");
+    if (hintEl) {
+      hintEl.classList.toggle("is-visible", currentImages.length >= 2);
+    }
+
     els.photoSlots.querySelectorAll("[data-slot-main]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const idx = Number(btn.dataset.slotMain);
+        if (!Number.isInteger(idx) || idx <= 0 || idx >= currentImages.length) return;
         const [picked] = currentImages.splice(idx, 1);
         currentImages.unshift(picked);
         renderPhotoSlots();
         renderPreview();
+        showToast("대표 사진이 변경되었습니다.");
       });
     });
 
     els.photoSlots.querySelectorAll("[data-slot-del]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const idx = Number(btn.dataset.slotDel);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= currentImages.length) return;
         currentImages.splice(idx, 1);
         renderPhotoSlots();
         renderPreview();
       });
+    });
+  }
+
+  function initPhotoSlotReorder() {
+    if (!els.photoSlots || els.photoSlots.dataset.reorderInit === "1") return;
+    els.photoSlots.dataset.reorderInit = "1";
+
+    const LONG_PRESS_MS = 220;
+    const CANCEL_MOVE_PX = 10;
+    const MOUSE_DRAG_PX = 6;
+
+    let drag = null;
+
+    function findTargetSlotIndex(clientX, clientY) {
+      const filledSlots = els.photoSlots.querySelectorAll(".photo-slot.is-filled[data-slot-idx]");
+      const pad = 8;
+      for (const slot of filledSlots) {
+        const rect = slot.getBoundingClientRect();
+        if (
+          clientX >= rect.left - pad &&
+          clientX <= rect.right + pad &&
+          clientY >= rect.top - pad &&
+          clientY <= rect.bottom + pad
+        ) {
+          return Number(slot.dataset.slotIdx);
+        }
+      }
+      return -1;
+    }
+
+    function updateGhostPos(clientX, clientY) {
+      if (!drag || !drag.ghost) return;
+      const gx = clientX - drag.offsetX;
+      const gy = clientY - drag.offsetY;
+      drag.ghost.style.transform = `translate3d(${gx}px, ${gy}px, 0) scale(1.06)`;
+    }
+
+    function highlightTarget(targetIdx) {
+      if (!drag || drag.targetIdx === targetIdx) return;
+      drag.targetIdx = targetIdx;
+      els.photoSlots.querySelectorAll(".photo-slot.is-drag-over").forEach((el) => {
+        el.classList.remove("is-drag-over");
+      });
+      if (targetIdx >= 0 && targetIdx !== drag.fromIdx) {
+        const targetEl = els.photoSlots.querySelector(`.photo-slot.is-filled[data-slot-idx="${targetIdx}"]`);
+        if (targetEl) targetEl.classList.add("is-drag-over");
+      }
+    }
+
+    function activateDrag(clientX, clientY) {
+      if (!drag || drag.active) return;
+      drag.active = true;
+      if (drag.pressTimer) {
+        clearTimeout(drag.pressTimer);
+        drag.pressTimer = null;
+      }
+      drag.originEl.classList.remove("is-pressing");
+      drag.originEl.classList.add("is-drag-origin");
+
+      if (navigator.vibrate) {
+        try { navigator.vibrate(18); } catch (_) {}
+      }
+
+      const rect = drag.originRect;
+      const ghost = document.createElement("div");
+      ghost.className = "photo-drag-ghost";
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.height = `${rect.height}px`;
+      const img = document.createElement("img");
+      img.src = normalizeImageUrl(currentImages[drag.fromIdx] || "");
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      ghost.appendChild(img);
+      document.body.appendChild(ghost);
+      drag.ghost = ghost;
+
+      updateGhostPos(clientX, clientY);
+    }
+
+    function cleanupDrag() {
+      if (!drag) return;
+      if (drag.pressTimer) clearTimeout(drag.pressTimer);
+      if (drag.originEl) {
+        drag.originEl.classList.remove("is-pressing", "is-drag-origin");
+      }
+      if (drag.ghost && drag.ghost.parentNode) {
+        drag.ghost.parentNode.removeChild(drag.ghost);
+      }
+      els.photoSlots.querySelectorAll(".photo-slot.is-drag-over").forEach((el) => {
+        el.classList.remove("is-drag-over");
+      });
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+      document.removeEventListener("touchmove", onTouchMove);
+      document.removeEventListener("touchend", onTouchEnd);
+      document.removeEventListener("touchcancel", onTouchCancel);
+      drag = null;
+    }
+
+    function finishDrag(clientX, clientY) {
+      if (!drag) return;
+      const wasActive = drag.active;
+      const fromIdx = drag.fromIdx;
+      let toIdx = drag.targetIdx;
+      if (wasActive && toIdx < 0 && Number.isFinite(clientX) && Number.isFinite(clientY)) {
+        toIdx = findTargetSlotIndex(clientX, clientY);
+      }
+      cleanupDrag();
+
+      if (wasActive && toIdx >= 0 && toIdx < currentImages.length && toIdx !== fromIdx) {
+        const [moved] = currentImages.splice(fromIdx, 1);
+        currentImages.splice(toIdx, 0, moved);
+        renderPhotoSlots();
+        renderPreview();
+        if (toIdx === 0 || fromIdx === 0) {
+          showToast("대표 사진이 변경되었습니다. (맨 앞 사진)");
+        } else {
+          showToast(`사진 순서를 변경했습니다. (${fromIdx + 1}번 → ${toIdx + 1}번)`);
+        }
+      }
+    }
+
+    function startPress({ mode, slotEl, clientX, clientY, touchId = null }) {
+      const fromIdx = Number(slotEl.dataset.slotIdx);
+      if (!Number.isInteger(fromIdx) || fromIdx < 0 || fromIdx >= currentImages.length) return;
+
+      cleanupDrag();
+      const rect = slotEl.getBoundingClientRect();
+      slotEl.classList.add("is-pressing");
+
+      drag = {
+        mode,
+        touchId,
+        fromIdx,
+        targetIdx: -1,
+        originEl: slotEl,
+        originRect: rect,
+        startX: clientX,
+        startY: clientY,
+        lastX: clientX,
+        lastY: clientY,
+        offsetX: clientX - rect.left,
+        offsetY: clientY - rect.top,
+        active: false,
+        ghost: null,
+        pressTimer: null
+      };
+
+      const delay = mode === "mouse" ? 160 : LONG_PRESS_MS;
+      drag.pressTimer = setTimeout(() => {
+        if (drag && !drag.active) {
+          activateDrag(drag.lastX, drag.lastY);
+        }
+      }, delay);
+
+      if (mode === "touch") {
+        document.addEventListener("touchmove", onTouchMove, { passive: false });
+        document.addEventListener("touchend", onTouchEnd);
+        document.addEventListener("touchcancel", onTouchCancel);
+      } else {
+        document.addEventListener("mousemove", onMouseMove);
+        document.addEventListener("mouseup", onMouseUp);
+      }
+    }
+
+    function handleMove(clientX, clientY, e) {
+      if (!drag) return;
+      drag.lastX = clientX;
+      drag.lastY = clientY;
+      const dist = Math.hypot(clientX - drag.startX, clientY - drag.startY);
+
+      if (!drag.active) {
+        if (drag.mode === "mouse") {
+          if (dist >= MOUSE_DRAG_PX) {
+            activateDrag(clientX, clientY);
+          }
+        } else if (dist > CANCEL_MOVE_PX) {
+          // User is scrolling the page before long-press activated
+          cleanupDrag();
+          return;
+        }
+        return;
+      }
+
+      if (e && e.cancelable) e.preventDefault();
+      updateGhostPos(clientX, clientY);
+      const hitIdx = findTargetSlotIndex(clientX, clientY);
+      highlightTarget(hitIdx);
+    }
+
+    function onTouchMove(e) {
+      if (!drag || drag.mode !== "touch") return;
+      const t = Array.from(e.touches).find((item) => item.identifier === drag.touchId) || e.touches[0];
+      if (!t) return;
+      handleMove(t.clientX, t.clientY, e);
+    }
+
+    function onTouchEnd(e) {
+      if (!drag || drag.mode !== "touch") return;
+      const t = Array.from(e.changedTouches).find((item) => item.identifier === drag.touchId) || e.changedTouches[0];
+      finishDrag(t ? t.clientX : drag.lastX, t ? t.clientY : drag.lastY);
+    }
+
+    function onTouchCancel() {
+      if (!drag || drag.mode !== "touch") return;
+      cleanupDrag();
+    }
+
+    function onMouseMove(e) {
+      if (!drag || drag.mode !== "mouse") return;
+      handleMove(e.clientX, e.clientY, e);
+    }
+
+    function onMouseUp(e) {
+      if (!drag || drag.mode !== "mouse") return;
+      finishDrag(e.clientX, e.clientY);
+    }
+
+    els.photoSlots.addEventListener("contextmenu", (e) => {
+      if (e.target.closest(".photo-slot.is-filled")) {
+        e.preventDefault();
+      }
+    });
+
+    els.photoSlots.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) { cleanupDrag(); return; }
+      if (e.target.closest("button")) return;
+      if (currentImages.length < 2) return;
+      const slotEl = e.target.closest(".photo-slot.is-filled[data-slot-idx]");
+      if (!slotEl) return;
+      const t = e.touches[0];
+      startPress({ mode: "touch", slotEl, clientX: t.clientX, clientY: t.clientY, touchId: t.identifier });
+    }, { passive: true });
+
+    els.photoSlots.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest("button")) return;
+      if (currentImages.length < 2) return;
+      const slotEl = e.target.closest(".photo-slot.is-filled[data-slot-idx]");
+      if (!slotEl) return;
+      startPress({ mode: "mouse", slotEl, clientX: e.clientX, clientY: e.clientY });
     });
   }
 
@@ -1014,6 +1265,7 @@
       renderCurationPlantPicker();
       loadVisitStats();
     }
+    initPhotoSlotReorder();
     renderPhotoSlots();
     renderPreview();
 
