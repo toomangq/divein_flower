@@ -115,83 +115,218 @@
     updateSplitMedia();
   }
 
-  const SEASON_MASCOT_SVG = {
-    // 봄 4안 · 벚꽃 가지
-    spring: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
-      <g class="sm-branch">
-        <path d="M88 26 Q62 30 34 44 M62 32 Q54 22 44 20 M50 37 Q42 46 30 50" stroke="#57534e" stroke-width="2.1" stroke-linecap="round"/>
-        <g transform="translate(36 42)">
-          <circle cx="0" cy="-6" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
-          <circle cx="5.5" cy="-1.5" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
-          <circle cx="3.5" cy="5" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
-          <circle cx="-3.5" cy="5" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
-          <circle cx="-5.5" cy="-1.5" r="4.8" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
-          <circle cx="0" cy="0" r="2.6" fill="#f472b6"/>
+  const DOG_HELD_SVG = {
+    none: "",
+    "pink-bouquet": `
+      <g stroke="#db2777" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 56.8 68.5 L 61.2 86.5" fill="none" stroke="#16a34a" stroke-width="2.1"/>
+        <g transform="translate(56.0, 92.4)" fill="#fce7f3">
+          <ellipse cx="0" cy="-3.9" rx="1.55" ry="2.7" transform="rotate(0)"/>
+          <ellipse cx="0" cy="-3.9" rx="1.55" ry="2.7" transform="rotate(52)"/>
+          <ellipse cx="0" cy="-3.9" rx="1.55" ry="2.7" transform="rotate(104)"/>
+          <ellipse cx="0" cy="-3.9" rx="1.55" ry="2.7" transform="rotate(156)"/>
+          <ellipse cx="0" cy="-3.9" rx="1.55" ry="2.7" transform="rotate(208)"/>
+          <ellipse cx="0" cy="-3.9" rx="1.55" ry="2.7" transform="rotate(260)"/>
+          <ellipse cx="0" cy="-3.9" rx="1.55" ry="2.7" transform="rotate(312)"/>
+          <circle cx="0" cy="0" r="2.0" fill="#ec4899" stroke="none"/>
         </g>
-        <g transform="translate(62 29) scale(0.85)">
-          <circle cx="0" cy="-6" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
-          <circle cx="5.5" cy="-1.5" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
-          <circle cx="3.5" cy="5" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
-          <circle cx="-3.5" cy="5" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
-          <circle cx="-5.5" cy="-1.5" r="4.8" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
-          <circle cx="0" cy="0" r="2.5" fill="#ec4899"/>
+        <g transform="translate(42.4, 78.8)" fill="#fbcfe8">
+          <ellipse cx="0" cy="-4.1" rx="1.6" ry="2.8" transform="rotate(-15)"/>
+          <ellipse cx="0" cy="-4.1" rx="1.6" ry="2.8" transform="rotate(45)"/>
+          <ellipse cx="0" cy="-4.1" rx="1.6" ry="2.8" transform="rotate(105)"/>
+          <ellipse cx="0" cy="-4.1" rx="1.6" ry="2.8" transform="rotate(165)"/>
+          <ellipse cx="0" cy="-4.1" rx="1.6" ry="2.8" transform="rotate(225)"/>
+          <ellipse cx="0" cy="-4.1" rx="1.6" ry="2.8" transform="rotate(285)"/>
+          <circle cx="0" cy="0" r="2.0" fill="#f472b6" stroke="none"/>
         </g>
-        <circle cx="44" cy="20" r="4" fill="#fbcfe8" stroke="#f472b6" stroke-width="1.2"/>
+        <g transform="translate(53.4, 81.0)" fill="#fce7f3">
+          <ellipse cx="0" cy="-5.0" rx="1.85" ry="3.4" transform="rotate(10)"/>
+          <ellipse cx="0" cy="-5.0" rx="1.85" ry="3.4" transform="rotate(62)"/>
+          <ellipse cx="0" cy="-5.0" rx="1.85" ry="3.4" transform="rotate(114)"/>
+          <ellipse cx="0" cy="-5.0" rx="1.85" ry="3.4" transform="rotate(166)"/>
+          <ellipse cx="0" cy="-5.0" rx="1.85" ry="3.4" transform="rotate(218)"/>
+          <ellipse cx="0" cy="-5.0" rx="1.85" ry="3.4" transform="rotate(270)"/>
+          <ellipse cx="0" cy="-5.0" rx="1.85" ry="3.4" transform="rotate(322)"/>
+          <circle cx="0" cy="0" r="2.3" fill="#ec4899" stroke="none"/>
+        </g>
+        <g transform="translate(50.0, 66.5)" fill="#fbcfe8">
+          <ellipse cx="0" cy="-5.3" rx="1.95" ry="3.6" transform="rotate(18)"/>
+          <ellipse cx="0" cy="-5.3" rx="1.95" ry="3.6" transform="rotate(69)"/>
+          <ellipse cx="0" cy="-5.3" rx="1.95" ry="3.6" transform="rotate(120)"/>
+          <ellipse cx="0" cy="-5.3" rx="1.95" ry="3.6" transform="rotate(171)"/>
+          <ellipse cx="0" cy="-5.3" rx="1.95" ry="3.6" transform="rotate(222)"/>
+          <ellipse cx="0" cy="-5.3" rx="1.95" ry="3.6" transform="rotate(273)"/>
+          <ellipse cx="0" cy="-5.3" rx="1.95" ry="3.6" transform="rotate(324)"/>
+          <circle cx="0" cy="0" r="2.6" fill="#db2777" stroke="none"/>
+        </g>
       </g>
-      <ellipse class="sm-petal-drop" cx="56" cy="48" rx="3.8" ry="2.1" fill="#f9a8d4" transform="rotate(-30 56 48)"/>
-      <ellipse class="sm-petal-drop" style="animation-delay:1.8s" cx="38" cy="54" rx="3.2" ry="1.8" fill="#fbcfe8" transform="rotate(20 38 54)"/>
+    `,
+    "maple-leaf": `
+      <g transform="translate(51.5, 76.0) rotate(-18)">
+        <path d="M 0 5 L 2 15.5" stroke="#78350f" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M 0 -14.5 L 3.2 -6.2 L 10.8 -8.8 L 7.0 -1.5 L 13.8 2.2 L 5.2 4.6 L 7.2 9.2 L 0 6.5 L -7.2 9.2 L -5.2 4.6 L -13.8 2.2 L -7.0 -1.5 L -10.8 -8.8 L -3.2 -6.2 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.0" stroke-linejoin="round"/>
+        <path d="M 0 6 L 0 -9 M 0 2 L 6.5 -2.5 M 0 2 L -6.5 -2.5" stroke="#fecaca" stroke-width="1.35" stroke-linecap="round"/>
+      </g>
+    `
+  };
+
+  function buildOriginalDogSvg({ x = 0, y = 0, scale = 1, held = "none", scarf = "", beanie = false, clipBottom = false, clipId = "" } = {}) {
+    const heldSvg = DOG_HELD_SVG[held] || "";
+    const bouquetTailSvg = held === "pink-bouquet"
+      ? `<path d="M 80.2 65.2 L 96.2 66.8 L 80.8 77.0 Z" fill="#ffffff" stroke-width="2.4"/>`
+      : "";
+    const clipDef = clipBottom
+      ? `<defs><clipPath id="${clipId}"><rect x="0" y="-8" width="52" height="43"/></clipPath></defs>`
+      : "";
+    const wrapStart = clipBottom ? `<g clip-path="url(#${clipId})">` : "";
+    const wrapEnd = clipBottom ? `</g>` : "";
+    const beanieSvg = beanie ? `
+      <path d="M18.6 7.5 Q24.0 -1.2 29.6 7.2 Z" fill="#0033E1" stroke="#111111" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M17.8 7.6 Q24.0 5.7 30.4 7.3" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M17.8 7.6 Q24.0 5.7 30.4 7.3" stroke="#111111" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+      <circle cx="24.1" cy="1.8" r="2.1" fill="#ffffff" stroke="#111111" stroke-width="1.25"/>
+    ` : "";
+    const scarfSvg = scarf ? `
+      <path d="M16.5 23.8 Q25.0 27.0 33.2 23.0" stroke="${scarf}" stroke-width="3.8" stroke-linecap="round"/>
+      <path class="sm-dog-scarf" d="M31.0 23.6 L35.4 31.6" stroke="${scarf}" stroke-width="3.0" stroke-linecap="round"/>
+    ` : "";
+
+    return `
+      <g transform="translate(${x} ${y}) scale(${scale})">
+        ${clipDef}
+        ${wrapStart}
+        <g transform="scale(0.5)" stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
+          ${bouquetTailSvg}
+          <path d="M 30.5 20.0 C 25.0 16.5, 23.0 10.5, 20.2 5.8 C 27.5 3.6, 36.2 6.8, 39.6 12.2 C 44.5 11.4, 49.5 12.2, 53.6 13.6 C 60.8 9.8, 66.2 7.2, 69.5 3.8 C 72.2 10.5, 72.0 17.5, 67.6 22.8 C 68.8 30.5, 68.6 38.5, 66.2 45.2 C 75.5 52.0, 80.8 63.0, 81.2 75.5 C 81.2 81.2, 79.6 85.2, 76.2 86.4 L 75.0 87.2 C 81.5 92.2, 87.2 94.5, 91.8 95.8 C 92.8 103.5, 91.4 114.0, 84.5 123.2 C 79.2 123.5, 76.6 116.5, 76.8 108.6 C 70.5 106.5, 65.0 103.5, 61.8 100.2 L 53.2 112.5 C 46.8 120.5, 40.5 126.2, 35.5 127.0 C 25.8 125.0, 14.2 118.8, 13.0 112.2 C 12.4 106.5, 20.5 101.8, 27.0 106.5 L 41.5 94.5 C 34.8 88.0, 31.8 81.2, 31.2 74.5 L 12.8 83.2 C 6.5 83.5, 4.2 77.5, 3.6 71.2 C 3.6 66.2, 9.2 64.5, 13.2 66.4 C 20.2 59.5, 27.5 53.5, 33.8 48.6 C 26.8 48.5, 23.0 43.2, 23.2 36.8 C 23.5 30.8, 27.8 28.5, 32.5 28.2 Z" fill="#ffffff" stroke="none"/>
+          <path d="M 30.5 20.0 C 25.5 16.5, 24.0 10.8, 20.6 6.2 C 19.8 5.2, 21.0 4.8, 22.8 4.6 C 29.6 3.8, 36.6 7.0, 39.6 12.2 L 38.6 13.5" fill="none" stroke-width="3.0"/>
+          <path d="M 39.8 12.2 C 44.5 11.4, 49.5 12.4, 53.6 13.6" fill="none" stroke-width="3.0"/>
+          <path d="M 53.6 13.6 C 60.5 9.8, 66.2 7.2, 69.5 3.8 C 72.2 10.5, 72.0 17.5, 67.6 22.8 L 68.8 27.2" fill="none" stroke-width="3.1"/>
+          <path d="M 67.8 23.5 C 68.8 31.0, 68.4 39.0, 66.2 44.2" fill="none" stroke-width="3.1"/>
+          <path d="M 30.5 20.2 L 32.5 28.2 C 26.5 29.0, 23.2 32.8, 23.2 37.8 C 23.2 44.5, 27.8 48.6, 35.8 48.5" fill="none" stroke-width="3.1"/>
+          <path d="M 32.8 35.0 Q 38.2 34.2 42.3 37.3" fill="none" stroke-width="1.75"/>
+          <ellipse cx="36.0" cy="39.1" rx="3.4" ry="2.2" fill="#111111" stroke="none"/>
+          <ellipse cx="41.0" cy="29.8" rx="3.2" ry="3.8" fill="#ffffff" stroke-width="2.0"/>
+          <circle cx="42.4" cy="28.6" r="1.55" fill="#111111" stroke="none"/>
+          <ellipse cx="50.4" cy="29.0" rx="4.3" ry="4.0" fill="#ffffff" stroke-width="2.0"/>
+          <circle cx="52.4" cy="27.8" r="1.9" fill="#111111" stroke="none"/>
+          <path d="M 33.8 49.0 C 26.2 54.5, 19.2 60.5, 13.0 66.4 C 8.5 65.0, 3.8 66.8, 3.8 71.8 C 3.8 76.2, 5.8 81.2, 8.8 82.6 C 12.2 84.0, 18.8 80.8, 26.0 77.2 L 34.2 73.5" fill="none" stroke-width="3.1"/>
+          <path d="M 5.4 74.6 L 10.8 71.8" fill="none" stroke-width="2.4"/>
+          <path d="M 7.8 81.2 L 13.8 78.2" fill="none" stroke-width="2.4"/>
+          <path d="M 31.2 75.5 C 32.8 83.2, 36.2 89.5, 41.8 94.0" fill="none" stroke-width="3.1"/>
+          <path d="M 44.2 93.2 L 27.0 106.5 C 22.8 102.8, 15.2 104.2, 13.2 109.5 C 11.4 114.5, 15.5 119.8, 23.2 123.5 C 28.8 126.2, 34.0 127.4, 37.8 126.4 C 45.2 123.8, 56.2 108.5, 65.5 95.2" fill="none" stroke-width="3.1"/>
+          <path d="M 17.5 106.8 L 22.4 109.8" fill="none" stroke-width="2.4"/>
+          <path d="M 14.0 111.6 L 18.8 113.8" fill="none" stroke-width="2.4"/>
+          <path d="M 74.8 87.2 C 80.5 91.5, 86.2 94.5, 91.8 95.8 C 92.8 103.8, 91.4 114.2, 84.5 123.2 C 80.2 124.2, 76.5 117.2, 76.8 108.6 C 70.5 106.5, 65.0 103.5, 62.0 100.4" fill="none" stroke-width="3.1"/>
+          <path d="M 91.0 110.2 L 87.6 107.0" fill="none" stroke-width="2.4"/>
+          <path d="M 87.4 118.2 L 84.8 115.0" fill="none" stroke-width="2.4"/>
+          ${heldSvg}
+          <path d="M 66.2 46.5 C 76.2 53.0, 81.2 64.0, 81.2 76.2 C 81.2 81.8, 79.4 85.8, 76.2 86.2 C 74.2 86.4, 74.8 84.0, 76.4 82.0" fill="none" stroke-width="3.1"/>
+          <path d="M 59.0 67.5 C 63.0 72.5, 64.4 79.2, 63.0 86.2 C 65.5 89.2, 68.8 88.8, 71.2 83.2 C 70.6 87.2, 72.8 88.2, 75.6 85.2" fill="none" stroke-width="3.1"/>
+        </g>
+        ${wrapEnd}
+        ${beanieSvg}
+        ${scarfSvg}
+      </g>
+    `;
+  }
+
+  function buildSnowStarSvg(cx, cy, r, color, cls, delay) {
+    const dx = r * 0.866;
+    const dy = r * 0.5;
+    const styleAttr = delay ? ` style="animation-delay:${delay}"` : "";
+    return `
+      <g class="${cls}"${styleAttr} stroke="${color}" stroke-width="1.35" stroke-linecap="round">
+        <line x1="${cx}" y1="${(cy - r).toFixed(2)}" x2="${cx}" y2="${(cy + r).toFixed(2)}"/>
+        <line x1="${(cx - dx).toFixed(2)}" y1="${(cy - dy).toFixed(2)}" x2="${(cx + dx).toFixed(2)}" y2="${(cy + dy).toFixed(2)}"/>
+        <line x1="${(cx - dx).toFixed(2)}" y1="${(cy + dy).toFixed(2)}" x2="${(cx + dx).toFixed(2)}" y2="${(cy - dy).toFixed(2)}"/>
+      </g>
+    `;
+  }
+
+  const SEASON_MASCOT_SVG = {
+    // 봄 A안 · 분홍 꽃다발 & 벚꽃 산책
+    spring: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+      <path d="M16 87 Q48 84 80 87" stroke="#e5e7eb" stroke-width="1.5" stroke-linecap="round"/>
+      <g class="sm-branch">
+        <path d="M95 10 Q72 13 48 22 M74 13 Q66 6 58 6" stroke="#57534e" stroke-width="1.9" stroke-linecap="round"/>
+        <g transform="translate(53 19) scale(0.84)">
+          <circle cx="0" cy="-5.5" r="4.5" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="5" cy="-1.5" r="4.5" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="3" cy="4.5" r="4.5" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="-3" cy="4.5" r="4.5" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="-5" cy="-1.5" r="4.5" fill="#fce7f3" stroke="#f472b6" stroke-width="1.2"/>
+          <circle cx="0" cy="0" r="2.4" fill="#f472b6"/>
+        </g>
+        <g transform="translate(76 13) scale(0.75)">
+          <circle cx="0" cy="-5.5" r="4.5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="5" cy="-1.5" r="4.5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="3" cy="4.5" r="4.5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="-3" cy="4.5" r="4.5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="-5" cy="-1.5" r="4.5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.2"/>
+          <circle cx="0" cy="0" r="2.3" fill="#ec4899"/>
+        </g>
+      </g>
+      <g class="sm-dog-walk">${buildOriginalDogSvg({ x: 18, y: 26, scale: 0.92, held: "pink-bouquet" })}</g>
+      <ellipse class="sm-petal-drop" style="animation-delay:-1.2s" cx="68" cy="35" rx="3.4" ry="1.9" fill="#f9a8d4" transform="rotate(-25 68 35)"/>
+      <ellipse class="sm-petal-drop" style="animation-delay:-2.6s" cx="44" cy="33" rx="2.9" ry="1.6" fill="#fbcfe8" transform="rotate(20 44 33)"/>
     </svg>`,
 
-    // 여름 4안 · 파도 위 종이배
+    // 여름 A안 · 꽃 없이 종이배 항해
     summer: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
-      <defs><clipPath id="smWaveClip"><rect x="10" y="50" width="76" height="32" rx="6"/></clipPath></defs>
+      <defs><clipPath id="smWaveClip"><rect x="8" y="55" width="80" height="32" rx="6"/></clipPath></defs>
       <g class="sm-boat">
-        <path d="M32 54 L48 33 L64 54 Z" fill="#ffffff" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
-        <path d="M48 33 V54" stroke="#0033E1" stroke-width="1.5"/>
-        <path d="M27 54 H69 L61 63 H35 Z" fill="#eff6ff" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
+        ${buildOriginalDogSvg({ x: 23, y: 24, scale: 0.9, held: "none", scarf: "#0033E1", clipBottom: true, clipId: "smDogBoatClip" })}
+        <path d="M21 55 H75 L66 67 H30 Z" fill="#eff6ff" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M55 55 L71 37 L71 55 Z" fill="#ffffff" stroke="#0033E1" stroke-width="1.6" stroke-linejoin="round"/>
       </g>
       <g clip-path="url(#smWaveClip)">
-        <g class="sm-wave-l"><path d="M-24 64 Q-8 57 8 64 T40 64 T72 64 T104 64 T136 64 V86 H-24 Z" fill="#dbeafe" stroke="#0033E1" stroke-width="1.8"/></g>
+        <g class="sm-wave-l"><path d="M-24 68 Q-8 61 8 68 T40 68 T72 68 T104 68 T136 68 V88 H-24 Z" fill="#dbeafe" stroke="#0033E1" stroke-width="1.9"/></g>
       </g>
-      <circle class="sm-sparkle" cx="26" cy="34" r="2" fill="#60a5fa"/>
-      <circle class="sm-sparkle" style="animation-delay:1s" cx="72" cy="30" r="1.8" fill="#0033E1" fill-opacity="0.5"/>
+      <circle class="sm-sparkle" cx="18" cy="24" r="2.1" fill="#60a5fa"/>
+      <circle class="sm-sparkle" style="animation-delay:1s" cx="78" cy="26" r="1.9" fill="#0033E1" fill-opacity="0.55"/>
     </svg>`,
 
-    // 가을 5안 · 단풍 & 은행나무
+    // 가을 B안 · 머플러 + 빨간 단풍잎 산책
     autumn: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
-      <path d="M16 83 Q48 80 80 83" stroke="#e5e7eb" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M36 82 V50" stroke="#78350f" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M10 87 Q48 84 86 87" stroke="#e5e7eb" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M21 86 V50" stroke="#78350f" stroke-width="2.1" stroke-linecap="round"/>
       <g class="sm-tree-l">
-        <circle cx="36" cy="36" r="15" fill="#fecaca" stroke="#dc2626" stroke-width="1.6"/>
-        <circle cx="27" cy="44" r="9" fill="#fed7aa" stroke="#ea580c" stroke-width="1.4"/>
+        <circle cx="21" cy="36" r="13" fill="#fecaca" stroke="#dc2626" stroke-width="1.5"/>
+        <circle cx="13" cy="44" r="7.5" fill="#fed7aa" stroke="#ea580c" stroke-width="1.3"/>
       </g>
-      <path d="M64 82 V56" stroke="#78350f" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="M77 86 V56" stroke="#78350f" stroke-width="1.9" stroke-linecap="round"/>
       <g class="sm-tree-r">
-        <path d="M64 28 C74 36 76 52 64 56 C52 52 54 36 64 28 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M77 28 C86 36 88 52 77 56 C66 52 68 36 77 28 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5" stroke-linejoin="round"/>
       </g>
-      <circle class="sm-leaf-a" cx="46" cy="46" r="2.2" fill="#dc2626"/>
-      <circle class="sm-leaf-b" cx="68" cy="48" r="2.2" fill="#eab308"/>
+      <g class="sm-dog-walk">${buildOriginalDogSvg({ x: 26, y: 31, scale: 0.84, held: "maple-leaf", scarf: "#ea580c" })}</g>
+      <path class="sm-leaf-a" style="animation-delay:-1.0s" d="M36 38 L39 35 L41 39 L38 42 Z" fill="#dc2626"/>
+      <path class="sm-leaf-b" style="animation-delay:-2.2s" d="M68 40 L70 37 L73 41 L70 43 Z" fill="#ca8a04"/>
     </svg>`,
 
-    // 겨울 1안 · 코발트 눈사람
+    // 겨울 A안 · 목도리·털모자 산책 & 눈사람 + * 눈결정
     winter: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
-      <path d="M22 83 Q48 80 74 83" stroke="#e5e7eb" stroke-width="1.6" stroke-linecap="round"/>
-      <circle class="sm-snow-a" cx="24" cy="24" r="2.2" fill="#93c5fd"/>
-      <circle class="sm-snow-b" cx="74" cy="20" r="2.4" fill="#bfdbfe"/>
-      <g class="sm-snowman">
-        <circle cx="48" cy="64" r="16" fill="#ffffff" stroke="#111111" stroke-width="1.9"/>
-        <circle cx="48" cy="60" r="1.6" fill="#111111"/>
-        <circle cx="48" cy="67" r="1.6" fill="#111111"/>
-        <path d="M33 58 L22 50 M26 53 L24 47" stroke="#111111" stroke-width="1.8" stroke-linecap="round"/>
-        <g class="sm-arm"><path d="M62 56 L74 46 M70 49 L73 43" stroke="#111111" stroke-width="1.8" stroke-linecap="round"/></g>
-        <circle cx="48" cy="36" r="11.5" fill="#ffffff" stroke="#111111" stroke-width="1.9"/>
-        <circle cx="44" cy="34.5" r="1.4" fill="#111111"/>
-        <circle cx="52" cy="34.5" r="1.4" fill="#111111"/>
-        <path d="M48 37.5 L54 39 L48 40 Z" fill="#f97316"/>
-        <path d="M38 45.5 Q48 49 58 45.5" stroke="#0033E1" stroke-width="4.2" stroke-linecap="round"/>
-        <path class="sm-scarf" d="M55 46 L59 56" stroke="#0033E1" stroke-width="3.6" stroke-linecap="round"/>
-        <path d="M39 27 Q48 16 57 27 Z" fill="#0033E1" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>
-        <circle cx="48" cy="18" r="2.6" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+      <path d="M12 86 Q48 83 84 86" stroke="#e5e7eb" stroke-width="1.5" stroke-linecap="round"/>
+      ${buildSnowStarSvg(17, 16, 3.3, "#60a5fa", "sm-snow-a", "-0.9s")}
+      ${buildSnowStarSvg(52, 13, 3.0, "#0033E1", "sm-snow-b", "-1.8s")}
+      ${buildSnowStarSvg(82, 18, 3.2, "#93c5fd", "sm-snow-a", "-2.4s")}
+      <circle class="sm-snow-b" style="animation-delay:-0.5s" cx="34" cy="18" r="1.9" fill="#bfdbfe"/>
+      <circle class="sm-snow-a" style="animation-delay:-1.5s" cx="70" cy="14" r="2.0" fill="#93c5fd"/>
+      <g class="sm-dog-walk">${buildOriginalDogSvg({ x: 11, y: 29, scale: 0.86, held: "none", beanie: true, scarf: "#0033E1" })}</g>
+      <g transform="translate(30 20) scale(0.77)">
+        <g class="sm-snowman">
+          <circle cx="48" cy="64" r="15.5" fill="#ffffff" stroke="#111111" stroke-width="2.1"/>
+          <circle cx="48" cy="60" r="1.7" fill="#111111"/>
+          <circle cx="48" cy="67" r="1.7" fill="#111111"/>
+          <g class="sm-arm"><path d="M62 56 L74 46 M70 49 L73 43" stroke="#111111" stroke-width="2" stroke-linecap="round"/></g>
+          <circle cx="48" cy="36" r="11.5" fill="#ffffff" stroke="#111111" stroke-width="2.1"/>
+          <circle cx="44" cy="34.5" r="1.5" fill="#111111"/>
+          <circle cx="52" cy="34.5" r="1.5" fill="#111111"/>
+          <path d="M48 37.5 L54 39 L48 40 Z" fill="#f97316"/>
+          <path d="M38 45.5 Q48 49 58 45.5" stroke="#0033E1" stroke-width="4.4" stroke-linecap="round"/>
+          <path class="sm-scarf" d="M55 46 L59 56" stroke="#0033E1" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M39 27 Q48 16 57 27 Z" fill="#0033E1" stroke="#111111" stroke-width="1.6" stroke-linejoin="round"/>
+          <circle cx="48" cy="18" r="2.6" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+        </g>
       </g>
     </svg>`
   };
