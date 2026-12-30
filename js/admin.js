@@ -1114,8 +1114,9 @@
 
           renderPreview();
           const petLabel = d.nonToxic ? "반려동물 안전(Non-Toxic)" : "일반 관엽(반려동물 주의)";
+          const refTag = json.referenceCount > 0 ? `기존 문체 ${json.referenceCount}건 참고 · ` : "";
           const searchTag = json.grounded ? "구글 검색 검증 · " : "";
-          showToast(`✨ '${titleVal}' AI 자동 채우기 완료! (${searchTag}${d.light} · ${petLabel})`);
+          showToast(`✨ '${titleVal}' AI 자동 채우기 완료! (${refTag}${searchTag}${d.light} · ${petLabel})`);
         } catch (err) {
           if (err && err.name === "AbortError") return;
           const errMsg = (err && err.message) || "네트워크 오류가 발생했습니다.";
