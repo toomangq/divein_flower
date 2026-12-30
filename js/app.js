@@ -246,7 +246,6 @@
   const SEASON_MASCOT_SVG = {
     // 봄 A안 · 분홍 꽃다발 & 벚꽃 산책
     spring: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
-      <path d="M16 87 Q48 84 80 87" stroke="#e5e7eb" stroke-width="1.5" stroke-linecap="round"/>
       <g class="sm-branch">
         <path d="M95 10 Q72 13 48 22 M74 13 Q66 6 58 6" stroke="#57534e" stroke-width="1.9" stroke-linecap="round"/>
         <g transform="translate(53 19) scale(0.84)">
@@ -288,7 +287,6 @@
 
     // 가을 B안 · 머플러 + 빨간 단풍잎 산책
     autumn: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
-      <path d="M10 87 Q48 84 86 87" stroke="#e5e7eb" stroke-width="1.5" stroke-linecap="round"/>
       <path d="M21 86 V50" stroke="#78350f" stroke-width="2.1" stroke-linecap="round"/>
       <g class="sm-tree-l">
         <circle cx="21" cy="36" r="13" fill="#fecaca" stroke="#dc2626" stroke-width="1.5"/>
