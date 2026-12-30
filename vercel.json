@@ -3,6 +3,9 @@
   "functions": {
     "api/migrate-images.js": {
       "maxDuration": 30
+    },
+    "api/ai-plant-info.js": {
+      "maxDuration": 30
     }
   },
   "headers": [

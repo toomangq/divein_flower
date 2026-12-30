@@ -275,6 +275,37 @@
       font-weight: 500;
     }
     .btn-ghost:hover { border-color: var(--brand-blue); color: var(--brand-blue); }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-ai-fill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border: 1px solid #6d28d9;
+      background: #6d28d9;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
+      white-space: nowrap;
+    }
+    .btn-ai-fill:hover:not(:disabled) {
+      background: #5b21b6;
+      border-color: #5b21b6;
+    }
+    .btn-ai-fill:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
     .form-toast {
       margin-top: 12px;
       padding: 10px 13px;
@@ -829,7 +860,12 @@
               </div>
 
               <div class="field full">
-                <label for="f-desc">식물 소개 설명 *</label>
+                <div class="field-label-row">
+                  <label for="f-desc">식물 소개 설명 *</label>
+                  <button id="ai-fill-btn" type="button" class="btn-ai-fill">
+                    ✨ AI로 채우기
+                  </button>
+                </div>
                 <textarea id="f-desc" rows="4" required placeholder="식물의 매력, 키우는 팁, 어울리는 공간 등을 자유롭게 작성해 주세요."></textarea>
               </div>
 
@@ -1023,8 +1059,8 @@
     </div>
   </div>
 
-  <script src="data/plants-data.js?v=20261230d"></script>
-  <script src="js/cinema-engine.js?v=20261230d"></script>
-  <script src="js/admin.js?v=20261230d"></script>
+  <script src="data/plants-data.js?v=20261230e"></script>
+  <script src="js/cinema-engine.js?v=20261230e"></script>
+  <script src="js/admin.js?v=20261230e"></script>
 </body>
 </html>

@@ -7,7 +7,8 @@ export async function GET(request) {
     return Response.json({
       authenticated,
       isDefault: !!rec.isDefault,
-      blobConnected: Boolean(getBlobToken())
+      blobConnected: Boolean(getBlobToken()),
+      aiConfigured: Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)
     });
   } catch (err) {
     console.error("GET /api/auth/status error:", err);

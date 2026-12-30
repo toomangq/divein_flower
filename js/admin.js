@@ -35,6 +35,7 @@
     nonToxic: document.getElementById("f-nontoxic"),
     soldOut: document.getElementById("f-soldout"),
     desc: document.getElementById("f-desc"),
+    aiFillBtn: document.getElementById("ai-fill-btn"),
     light: document.getElementById("f-light"),
     water: document.getElementById("f-water"),
     temp: document.getElementById("f-temp"),
@@ -1006,6 +1007,84 @@
         els.imageUrlAdd.value = "";
         renderPhotoSlots();
         renderPreview();
+      });
+    }
+
+    // AI Auto-Fill (fills ONLY description, light, water, temp, note, nonToxic — leaves difficulty & tags untouched)
+    if (els.aiFillBtn) {
+      els.aiFillBtn.addEventListener("click", async () => {
+        const titleVal = els.title.value.trim();
+        if (!titleVal) {
+          showToast("⚠️ 먼저 '식물 이름'을 입력한 뒤 AI로 채우기를 눌러주세요.", true);
+          els.title.focus();
+          els.title.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+
+        const hasExistingText =
+          els.desc.value.trim() ||
+          (els.water && els.water.value.trim()) ||
+          (els.temp && els.temp.value.trim()) ||
+          (els.note && els.note.value.trim());
+
+        if (hasExistingText) {
+          if (!confirm(`'${titleVal}'의 소개 설명·관리 가이드·반려동물 안전 여부를 AI 내용으로 덮어쓸까요?`)) {
+            return;
+          }
+        }
+
+        const origLabel = els.aiFillBtn.textContent;
+        els.aiFillBtn.disabled = true;
+        els.aiFillBtn.textContent = "🔍 AI 검색 중...";
+        showToast(`'${titleVal}' 정보를 AI가 검색하여 작성하고 있습니다...`);
+
+        try {
+          const token = sessionStorage.getItem(TOKEN_KEY) || "";
+          const res = await fetch("/api/ai-plant-info", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { "X-Admin-Token": token } : {})
+            },
+            body: JSON.stringify({
+              title: titleVal,
+              category: els.category ? els.category.value : ""
+            })
+          });
+          const json = await res.json().catch(() => ({}));
+          if (res.status === 401) {
+            lockUI("세션이 만료되었습니다. 다시 로그인해 주세요.");
+            return;
+          }
+          if (!res.ok || !json.ok || !json.data) {
+            const errMsg = json.error || `AI 생성에 실패했습니다. (HTTP ${res.status})`;
+            showToast(`⚠️ ${errMsg}`, true);
+            showResultModal({
+              ok: false,
+              title: "AI 자동 채우기에 실패했습니다",
+              message: errMsg
+            });
+            return;
+          }
+
+          const d = json.data;
+          els.desc.value = d.description || "";
+          if (els.light && d.light) els.light.value = d.light;
+          if (els.water) els.water.value = d.water || "";
+          if (els.temp) els.temp.value = d.temp || "";
+          if (els.note) els.note.value = d.note || "";
+          if (els.nonToxic) els.nonToxic.checked = d.nonToxic === true;
+
+          renderPreview();
+          const petLabel = d.nonToxic ? "반려동물 안전(Non-Toxic)" : "일반 관엽(반려동물 주의)";
+          showToast(`✨ '${titleVal}' AI 자동 채우기 완료! (${d.light} · ${petLabel})`);
+        } catch (err) {
+          const errMsg = (err && err.message) || "네트워크 오류가 발생했습니다.";
+          showToast(`⚠️ AI 요청 실패: ${errMsg}`, true);
+        } finally {
+          els.aiFillBtn.disabled = false;
+          els.aiFillBtn.textContent = origLabel;
+        }
       });
     }
 
